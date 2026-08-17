@@ -349,13 +349,8 @@ function CRTOverlay() {
     <>
       <div style={{
         position: "fixed", inset: 0, zIndex: 60, pointerEvents: "none",
-        background: "repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px)",
+        background: "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px)",
         mixBlendMode: "overlay",
-      }} />
-      <div style={{
-        position: "fixed", inset: 0, zIndex: 61, pointerEvents: "none", opacity: 0.028,
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")`,
-        animation: "flicker 0.4s steps(4) infinite",
       }} />
       <div style={{
         position: "fixed", inset: 0, zIndex: 62, pointerEvents: "none",
