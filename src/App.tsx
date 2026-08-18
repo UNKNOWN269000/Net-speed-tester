@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import ParticleBG from "./components/ParticleBG";
+import HyperBG from "./components/HyperBG";
 import BoostPage from "./Boost";
-import { SciFiOverlay, DataTicker, HudFrame, GlitchText, SciButton, Clock, SectionTitle, SignalBars, HudChip } from "./components/HUD";
+import { SciFiOverlay, DataTicker, HudFrame, GlitchText, SciButton, Clock, SectionTitle, SignalBars, HudChip, HudReticle, HudSideRail, BootSequence, EqualizerBars, useCountUp } from "./components/HUD";
 import {
   fetchNetInfo,
   getDeviceNet,
@@ -194,11 +194,11 @@ function QualityBadge({ dl }: { dl: number }) {
 }
 
 /* ─── History ─── */
-function History({ data, onClear }: { data: Result[]; onClear: () => void }) {
+function History({ data, onClear, className }: { data: Result[]; onClear: () => void; className?: string }) {
   if (!data.length) return null;
   const mx = Math.max(...data.map(d => Math.max(d.dl, d.ul)), 10);
   return (
-    <div style={{ background: "rgba(12,12,30,0.7)", border: "1px solid rgba(171,71,188,0.15)", borderRadius: 14, padding: 18, marginTop: 18 }}>
+    <div className={className} style={{ background: "rgba(10,10,24,0.7)", border: "1px solid rgba(171,71,188,0.15)", borderRadius: 14, padding: 18, marginTop: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
         <span style={{ fontSize: 10, letterSpacing: 3, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>📊 Test History ({data.length} saved)</span>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -305,6 +305,13 @@ export default function App() {
     typeof window !== "undefined" && window.location.hash === "#/boost" ? "boost" : "home"
   );
   const [boostActive, setBoostActive] = useState(false);
+  const [booted, setBooted] = useState(() => {
+    try { return sessionStorage.getItem("sys_booted") === "1"; } catch { return true; }
+  });
+  const finishBoot = useCallback(() => {
+    try { sessionStorage.setItem("sys_booted", "1"); } catch { /* ignore */ }
+    setBooted(true);
+  }, []);
   const [phase, setPhase] = useState<Phase>("idle");
   const [curSpeed, setCurSpeed] = useState(0);
   const [dlProgress, setDlProgress] = useState(0);
@@ -452,12 +459,20 @@ export default function App() {
   const hexId = netInfo?.ip && netInfo.ip !== "—"
     ? netInfo.ip.split(".").map(s => (+s % 256).toString(16).padStart(2, "0")).join("").slice(0, 8)
     : "00000000";
+  // count-up displays for the telemetry stats
+  const dlDisp = useCountUp(dl, 700, 2);
+  const ulDisp = useCountUp(ul, 700, 2);
+  const pingDisp = useCountUp(pingVal, 700, 1);
+  const jitterDisp = useCountUp(jitterVal, 700, 1);
 
   return (
     <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
-      <ParticleBG />
+      {!booted && <BootSequence onDone={finishBoot} />}
+      <HyperBG />
       <SciFiOverlay />
       <DataTicker />
+      <HudReticle />
+      <HudSideRail netInfo={netInfo} online={deviceNet.online} />
       {page === "boost" ? (
         <BoostPage
           boostActive={boostActive}
@@ -536,7 +551,7 @@ export default function App() {
           {/* LEFT: Real network info */}
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {/* Connection info panel */}
-            <HudFrame label="Network Identity" color="#00e5ff" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 14, padding: "18px 16px 14px" }}>
+            <HudFrame label="Network Identity" color="#00e5ff" className="hud-panel" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 14, padding: "18px 16px 14px" }}>
                   <SectionTitle icon="🌐" color="#00e5ff" right={loadingInfo ? <span style={{ fontSize: 8, color: "#00e5ff80", fontFamily: "'Share Tech Mono', monospace", animation: "blink 1s infinite" }}>SCANNING...</span> : <span style={{ fontSize: 8, color: "rgba(255,255,255,0.2)", fontFamily: "'Share Tech Mono', monospace" }}>ID:0x{hexId}</span>}>
                 Your Connection
               </SectionTitle>
@@ -549,7 +564,7 @@ export default function App() {
             </HudFrame>
 
             {/* Device network panel */}
-            <HudFrame label="Device Interface" color="#ab47bc" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(171,71,188,0.12)", borderRadius: 14, padding: "18px 16px 14px" }}>
+            <HudFrame label="Device Interface" color="#ab47bc" className="hud-panel" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(171,71,188,0.12)", borderRadius: 14, padding: "18px 16px 14px" }}>
               <SectionTitle icon="📡" color="#ab47bc" right={<div style={{ width: 6, height: 6, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />}>
                 Device Network
               </SectionTitle>
@@ -572,7 +587,9 @@ export default function App() {
             ) : phase === "ping" ? (
               <PingRadar currentPing={pingVal} pings={pingList} />
             ) : (
-              <HudFrame label={phase === "upload" ? "Uplink // Upload" : phase === "done" ? "Mission Complete" : "Downlink // Download"} color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"} style={{ padding: "16px 18px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)" }}>
+              <HudFrame label={phase === "upload" ? "Uplink // Upload" : phase === "done" ? "Mission Complete" : "Downlink // Download"} color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"} className="hud-panel" style={{ padding: "16px 18px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)", display: "flex", alignItems: "center", gap: 10 }}>
+                <EqualizerBars active={phase === "download"} color="#00e5ff" bars={5} height={64} />
+                <div>
                 <Gauge
                   value={phase === "download" || phase === "upload" ? curSpeed : 0}
                   max={phase === "upload" ? Math.max(100, ul * 2 || 100) : Math.max(100, dl * 2 || 500)}
@@ -585,11 +602,13 @@ export default function App() {
                   <span>LIVE <span style={{ color: "#ab47bc" }}>{curSpeed.toFixed(1)}</span></span>
                   <span>LINK <span style={{ color: phase === "done" ? "#00e676" : "#00e5ff" }}>{phase === "done" ? "LOCKED" : "SYNC"}</span></span>
                 </div>
+                </div>
+                <EqualizerBars active={phase === "upload"} color="#ff4081" bars={5} height={64} />
               </HudFrame>
             )}
 
             {/* Wave */}
-            <HudFrame label="Live Throughput" color={phase === "upload" ? "#ff4081" : "#00e5ff"} style={{ width: "100%", background: "rgba(10,10,24,0.7)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "12px 12px 8px" }}>
+            <HudFrame label="Live Throughput" color={phase === "upload" ? "#ff4081" : "#00e5ff"} className="hud-panel" style={{ width: "100%", background: "rgba(10,10,24,0.7)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "12px 12px 8px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                 <div style={{ width: 6, height: 6, borderRadius: "50%", background: isActive ? "#00e5ff" : "#444", animation: isActive ? "pulse-glow 1s ease-in-out infinite" : "none", boxShadow: isActive ? "0 0 8px #00e5ff" : "none" }} />
                 <span style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>FREQ {isActive ? (phase === "upload" ? "UP" : "DL") : "IDLE"}</span>
@@ -619,14 +638,14 @@ export default function App() {
 
           {/* RIGHT: Stats */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <Stat label="Download" value={dl > 0 ? dl.toFixed(2) : "—"} unit="Mbps" color="#00e5ff" icon="⬇" />
-            <Stat label="Upload" value={ul > 0 ? ul.toFixed(2) : "—"} unit="Mbps" color="#ff4081" icon="⬆" />
-            <Stat label="Ping" value={pingVal > 0 ? pingVal.toFixed(1) : "—"} unit="ms" color="#00e676" icon="⚡" />
-            <Stat label="Jitter" value={jitterVal > 0 ? jitterVal.toFixed(1) : "—"} unit="ms" color="#ab47bc" icon="〰" />
+            <Stat label="Download" value={dl > 0 ? dlDisp : "—"} unit="Mbps" color="#00e5ff" icon="⬇" />
+            <Stat label="Upload" value={ul > 0 ? ulDisp : "—"} unit="Mbps" color="#ff4081" icon="⬆" />
+            <Stat label="Ping" value={pingVal > 0 ? pingDisp : "—"} unit="ms" color="#00e676" icon="⚡" />
+            <Stat label="Jitter" value={jitterVal > 0 ? jitterDisp : "—"} unit="ms" color="#ab47bc" icon="〰" />
             {phase === "done" && <QualityBadge dl={dl} />}
 
             {/* Realtime device info card */}
-            <HudFrame label="Live Telemetry" color="#00e5ff" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 12, padding: "16px 12px 12px" }}>
+            <HudFrame label="Live Telemetry" color="#00e5ff" className="hud-panel" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 12, padding: "16px 12px 12px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 <MiniTag label="Online" value={deviceNet.online ? "Yes" : "No"} color={deviceNet.online ? "#00e676" : "#ff5252"} />
                 <MiniTag label="Type" value={deviceNet.type !== "unknown" ? deviceNet.type : "—"} color="#00e5ff" />
@@ -639,7 +658,7 @@ export default function App() {
         </div>
 
         {/* ─── Network Booster promo ─── */}
-        <HudFrame label={boostActive ? "Booster Status // Active" : "Booster // Ready"} color={boostActive ? "#00e676" : "#ff4081"} style={{ marginTop: 18, background: "linear-gradient(135deg, rgba(255,64,129,0.08), rgba(171,71,188,0.08), rgba(0,229,255,0.06))", border: boostActive ? "1px solid rgba(0,230,118,0.25)" : "1px solid rgba(255,64,129,0.18)", borderRadius: 14, padding: "18px 18px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", position: "relative", overflow: "hidden" }}>
+        <HudFrame label={boostActive ? "Booster Status // Active" : "Booster // Ready"} color={boostActive ? "#00e676" : "#ff4081"} className="hud-panel" style={{ marginTop: 18, background: "linear-gradient(135deg, rgba(255,64,129,0.08), rgba(171,71,188,0.08), rgba(0,229,255,0.06))", border: boostActive ? "1px solid rgba(0,230,118,0.25)" : "1px solid rgba(255,64,129,0.18)", borderRadius: 14, padding: "18px 18px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 15% 50%, rgba(255,64,129,0.12), transparent 55%)" }} />
           <div style={{ display: "flex", alignItems: "center", gap: 14, position: "relative" }}>
             <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(255,64,129,0.12)", border: "1px solid rgba(255,64,129,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, boxShadow: "0 0 20px rgba(255,64,129,0.25)", animation: "pulse-glow 2s ease-in-out infinite" }}>🚀</div>
@@ -666,7 +685,7 @@ export default function App() {
         </HudFrame>
 
         {/* History */}
-        <History data={history} onClear={() => setHistory([])} />
+        <History data={history} onClear={() => setHistory([])} className="hud-panel" />
 
         {/* Footer */}
         <div style={{ marginTop: 18, background: "rgba(8,8,20,0.6)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "10px 14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

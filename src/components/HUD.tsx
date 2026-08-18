@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { NetInfo } from "../lib/network";
 
 /* ════════════════════════════════════════════════════════════
    SCI-FI / HI-TECH HUD COMPONENT LIBRARY
@@ -7,14 +8,18 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 const ORBITRON = "'Orbitron', monospace";
 const TECH = "'Share Tech Mono', monospace";
 
-/* ─── Global cinematic overlay: scanlines, scan bar, vignette, grain, viewfinder ─── */
+/* ─── Global cinematic overlay: scanlines, scan bar, vignette, grain, hex grid, viewfinder ─── */
 export function SciFiOverlay() {
   const noise = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
-  const corners = [
-    { top: 8, left: 8, borderWidth: "1px 0 0 1px" },
-    { top: 8, right: 8, borderWidth: "1px 1px 0 0" },
-    { bottom: 8, left: 8, borderWidth: "0 0 1px 1px" },
-    { bottom: 8, right: 8, borderWidth: "0 1px 1px 0" },
+  const corners: CSSProperties[] = [
+    { top: 8, left: 8, borderWidth: "2px 0 0 2px", width: 34, height: 34 },
+    { top: 8, right: 8, borderWidth: "2px 2px 0 0", width: 34, height: 34 },
+    { bottom: 8, left: 8, borderWidth: "0 0 2px 2px", width: 34, height: 34 },
+    { bottom: 8, right: 8, borderWidth: "0 2px 2px 0", width: 34, height: 34 },
+    { top: 16, left: 16, borderWidth: "1px 0 0 1px", width: 16, height: 16 },
+    { top: 16, right: 16, borderWidth: "1px 1px 0 0", width: 16, height: 16 },
+    { bottom: 16, left: 16, borderWidth: "0 0 1px 1px", width: 16, height: 16 },
+    { bottom: 16, right: 16, borderWidth: "0 1px 1px 0", width: 16, height: 16 },
   ];
   return (
     <>
@@ -24,11 +29,13 @@ export function SciFiOverlay() {
       <div style={{ position: "fixed", left: 0, right: 0, height: 130, zIndex: 4, pointerEvents: "none", background: "linear-gradient(180deg, transparent, rgba(0,229,255,0.05), transparent)", animation: "scanline-move 8s linear infinite" }} />
       {/* vignette */}
       <div style={{ position: "fixed", inset: 0, zIndex: 4, pointerEvents: "none", background: "radial-gradient(ellipse at center, transparent 52%, rgba(2,2,8,0.62) 100%)" }} />
+      {/* hex grid overlay */}
+      <div className="hex-overlay" />
       {/* film grain */}
       <div style={{ position: "fixed", inset: 0, zIndex: 4, pointerEvents: "none", opacity: 0.4, mixBlendMode: "overlay", backgroundImage: noise }} />
-      {/* viewfinder corners */}
+      {/* viewfinder corners (double brackets) */}
       {corners.map((s, i) => (
-        <div key={i} style={{ position: "fixed", width: 26, height: 26, zIndex: 6, borderColor: "rgba(0,229,255,0.3)", borderStyle: "solid", ...s }} />
+        <div key={i} style={{ position: "fixed", borderColor: i < 4 ? "rgba(0,229,255,0.4)" : "rgba(0,229,255,0.18)", borderStyle: "solid", ...s } as CSSProperties} />
       ))}
     </>
   );
@@ -48,11 +55,120 @@ export function DataTicker({ color = "rgba(0,229,255,0.3)" }: { color?: string }
   );
 }
 
-/* ─── HUD frame with corner brackets + floating label ─── */
-export function HudFrame({ label, color = "#00e5ff", children, style }: { label?: string; color?: string; children: ReactNode; style?: CSSProperties }) {
+/* ─── Mouse-following HUD reticle ─── */
+export function HudReticle() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const move = (e: PointerEvent) => {
+      el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
+  return (
+    <div ref={ref} style={{ position: "fixed", left: 0, top: 0, zIndex: 8, pointerEvents: "none", opacity: 0.45, transform: "translate(-200px,-200px)" }}>
+      <div style={{ position: "relative", width: 0, height: 0 }}>
+        <div style={{ position: "absolute", left: -1, top: -1, width: 2, height: 2, borderRadius: "50%", background: "#00e5ff", boxShadow: "0 0 6px #00e5ff" }} />
+        <div style={{ position: "absolute", left: -0.5, top: -16, width: 1, height: 9, background: "rgba(0,229,255,0.8)" }} />
+        <div style={{ position: "absolute", left: -0.5, top: 7, width: 1, height: 9, background: "rgba(0,229,255,0.8)" }} />
+        <div style={{ position: "absolute", left: -16, top: -0.5, width: 9, height: 1, background: "rgba(0,229,255,0.8)" }} />
+        <div style={{ position: "absolute", left: 7, top: -0.5, width: 9, height: 1, background: "rgba(0,229,255,0.8)" }} />
+        <div style={{ position: "absolute", left: -5, top: -5, width: 10, height: 10, borderRadius: "50%", border: "1px solid rgba(0,229,255,0.35)" }} />
+      </div>
+    </div>
+  );
+}
+
+/* ─── Right-edge vertical telemetry rail ─── */
+export function HudSideRail({ netInfo, online }: { netInfo?: NetInfo | null; online?: boolean }) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setT(x => (x + 1) % 10000), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const lat = netInfo && netInfo.lat ? netInfo.lat.toFixed(4) : "--.----";
+  const lon = netInfo && netInfo.lon ? netInfo.lon.toFixed(4) : "--.----";
+  const row = (l: string, v: string, c = "rgba(0,229,255,0.7)") => (
+    <div style={{ textAlign: "center", marginBottom: 14 }}>
+      <div style={{ fontSize: 7, letterSpacing: 2, color: "rgba(255,255,255,0.25)" }}>{l}</div>
+      <div style={{ fontSize: 9, color: c, marginTop: 2, textShadow: `0 0 6px ${c}` }}>{v}</div>
+    </div>
+  );
+  return (
+    <div className="side-rail" style={{ position: "fixed", right: 0, top: 84, bottom: 30, zIndex: 5, width: 64, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "8px 0", background: "linear-gradient(180deg, rgba(8,8,20,0.35), rgba(8,8,20,0.15), rgba(8,8,20,0.35))", borderLeft: "1px solid rgba(0,229,255,0.07)", pointerEvents: "none", fontFamily: TECH }}>
+      <div style={{ writingMode: "vertical-rl", letterSpacing: 4, fontSize: 8, color: "rgba(0,229,255,0.4)", textTransform: "uppercase", animation: "blink 3s infinite" }}>
+        ◈ SYS.LINK // Telemetry
+      </div>
+      <div>
+        {row("LAT", lat)}
+        {row("LON", lon)}
+        {row("ALT", "0.0M", "rgba(255,64,129,0.7)")}
+        {row("PKT", String(t).padStart(4, "0"), "rgba(171,71,188,0.75)")}
+        {row("LINK", online ? "UP" : "DN", online ? "rgba(0,230,118,0.8)" : "rgba(255,82,82,0.8)")}
+        {row("SIG", online ? "88%" : "0%", "rgba(0,230,118,0.8)")}
+      </div>
+      <div style={{ writingMode: "vertical-rl", letterSpacing: 2, fontSize: 8, color: "rgba(255,255,255,0.3)" }}>
+        <Clock /> · NODE-07
+      </div>
+    </div>
+  );
+}
+
+/* ─── Cinematic boot sequence overlay ─── */
+export function BootSequence({ onDone }: { onDone: () => void }) {
+  const [lines, setLines] = useState<string[]>([]);
+  const [fade, setFade] = useState(false);
+  const full = [
+    "> INITIALIZING UNKNOWN SYS.LINK v2.0 ...............",
+    "> CALIBRATING NETWORK SENSORS ................ OK",
+    "> ESTABLISHING EDGE UPLINK ................... OK",
+    "> LOADING BOOST MODULE ...................... READY",
+    "> DECRYPTING SIGNAL PROTOCOLS ................ OK",
+    "> ACCESS GRANTED — WELCOME, OPERATOR",
+  ];
+  useEffect(() => {
+    let li = 0, ci = 0;
+    let done = false;
+    const id = window.setInterval(() => {
+      if (done) return;
+      if (li >= full.length) {
+        done = true;
+        clearInterval(id);
+        setTimeout(() => setFade(true), 500);
+        setTimeout(onDone, 1150);
+        return;
+      }
+      const line = full[li];
+      ci++;
+      if (ci >= line.length) {
+        setLines(l => [...l, line]);
+        li++; ci = 0;
+      } else {
+        setLines(l => [...l.slice(0, -1), line.slice(0, ci)]);
+      }
+    }, 26);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div onClick={onDone} style={{ position: "fixed", inset: 0, zIndex: 100, background: "#030308", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", opacity: fade ? 0 : 1, transition: "opacity 0.6s" }}>
+      <div style={{ fontFamily: TECH, fontSize: 13, color: "#00e5ff", textShadow: "0 0 10px rgba(0,229,255,0.6)", lineHeight: 1.9, minWidth: 420, maxWidth: "92vw", letterSpacing: 0.5 }}>
+        {lines.map((l, i) => (
+          <div key={i} style={{ whiteSpace: "pre" }}>{l}</div>
+        ))}
+        <div style={{ color: "#00e5ff", animation: "blink 0.8s infinite" }}>▌</div>
+        <div style={{ marginTop: 16, fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.2)", animation: "blink 2s infinite" }}>CLICK TO SKIP</div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── HUD frame with corner brackets + floating label + energy sheen ─── */
+export function HudFrame({ label, color = "#00e5ff", children, style, className }: { label?: string; color?: string; children: ReactNode; style?: CSSProperties; className?: string }) {
   const br = { position: "absolute" as const, width: 14, height: 14, borderColor: color, borderStyle: "solid" as const, borderWidth: 0 } as CSSProperties;
   return (
-    <div style={{ position: "relative", ...style }}>
+    <div className={className} style={{ position: "relative", ...style }}>
       <div style={{ ...br, top: 0, left: 0, borderTopWidth: 1, borderLeftWidth: 1 }} />
       <div style={{ ...br, top: 0, right: 0, borderTopWidth: 1, borderRightWidth: 1 }} />
       <div style={{ ...br, bottom: 0, left: 0, borderBottomWidth: 1, borderLeftWidth: 1 }} />
@@ -67,6 +183,15 @@ export function HudFrame({ label, color = "#00e5ff", children, style }: { label?
   );
 }
 
+/* ─── Energy panel: animated sheen + top hairline (use className="hud-panel") ─── */
+export function HudPanel({ children, style, className = "" }: { children: ReactNode; style?: CSSProperties; className?: string }) {
+  return (
+    <div className={`hud-panel ${className}`.trim()} style={style}>
+      {children}
+    </div>
+  );
+}
+
 /* ─── Glitch text ─── */
 export function GlitchText({ text, color = "#00e5ff", size = 16, weight = 700, letterSpacing = 3, style }: { text: string; color?: string; size?: number; weight?: number; letterSpacing?: number; style?: CSSProperties }) {
   const base: CSSProperties = { fontFamily: ORBITRON, fontWeight: weight, letterSpacing, fontSize: size, color, ...style };
@@ -76,6 +201,42 @@ export function GlitchText({ text, color = "#00e5ff", size = 16, weight = 700, l
       <span aria-hidden style={{ position: "absolute", left: 0, top: 0, color: "#ab47bc", opacity: 0.55, ...base, animation: "glitch-b 3.1s infinite steps(1)" }}>{text}</span>
       {text}
     </span>
+  );
+}
+
+/* ─── Typewriter text with caret ─── */
+export function Typewriter({ text, speed = 18, delay = 0 }: { text: string; speed?: number; delay?: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0);
+    let i = 0;
+    let id = 0;
+    const to = window.setTimeout(() => {
+      id = window.setInterval(() => {
+        i++;
+        setN(i);
+        if (i >= text.length) clearInterval(id);
+      }, speed);
+    }, delay);
+    return () => { clearTimeout(to); clearInterval(id); };
+  }, [text, speed, delay]);
+  return <span>{text.slice(0, n)}<span style={{ opacity: 0.7, animation: "blink 0.8s infinite" }}>▌</span></span>;
+}
+
+/* ─── Equalizer bars ─── */
+export function EqualizerBars({ active, color = "#00e5ff", bars = 8, height = 44 }: { active: boolean; color?: string; bars?: number; height?: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height, flexShrink: 0 }}>
+      {Array.from({ length: bars }).map((_, i) => (
+        <div key={i} style={{
+          width: 3, height: "100%", borderRadius: 2,
+          background: active ? color : "rgba(255,255,255,0.1)",
+          boxShadow: active ? `0 0 7px ${color}` : "none",
+          transformOrigin: "bottom",
+          animation: active ? `eq ${0.45 + (i % 5) * 0.13}s ease-in-out ${i * 0.07}s infinite alternate` : "none",
+        }} />
+      ))}
+    </div>
   );
 }
 
@@ -157,4 +318,24 @@ export function HudChip({ children, color = "#00e5ff", glow = true }: { children
       {children}
     </div>
   );
+}
+
+/* ─── Count-up number hook ─── */
+export function useCountUp(target: number, duration = 650, decimals = 2): string {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    const from = val;
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(from + (target - from) * eased);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, duration]);
+  return val.toFixed(decimals);
 }

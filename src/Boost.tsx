@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import ParticleBG from "./components/ParticleBG";
-import { HudFrame, GlitchText, SciButton, Clock, HudChip } from "./components/HUD";
+import HyperBG from "./components/HyperBG";
+import { HudFrame, GlitchText, SciButton, Clock, HudChip, EqualizerBars } from "./components/HUD";
 import { fetchNetInfo, measureDownload, measureDownloadBoosted, type NetInfo } from "./lib/network";
 
 /* ──────────────── TYPES ──────────────── */
@@ -249,7 +249,7 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
 
   return (
     <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
-      <ParticleBG />
+      <HyperBG />
 
       {/* ─── Header ─── */}
       <header style={{ position: "relative", zIndex: 20, padding: "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(255,64,129,0.1)", background: "linear-gradient(180deg, rgba(14,6,18,0.6), transparent)" }}>
@@ -292,7 +292,7 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
         </div>
 
         {/* ─── Main panel ─── */}
-        <HudFrame label={phase === "done" ? "Sequence Complete" : phase === "boost" ? "Overdrive Engaged" : "Boost Sequence // Ready"} color={phase === "done" ? "#00e676" : phase === "boost" ? "#ff4081" : "#00e5ff"} style={{ background: "rgba(10,8,22,0.8)", border: `1px solid ${phase === "done" ? "rgba(0,230,118,0.2)" : "rgba(255,64,129,0.14)"}`, borderRadius: 18, padding: "30px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, position: "relative", overflow: "hidden" }}>
+        <HudFrame label={phase === "done" ? "Sequence Complete" : phase === "boost" ? "Overdrive Engaged" : "Boost Sequence // Ready"} color={phase === "done" ? "#00e676" : phase === "boost" ? "#ff4081" : "#00e5ff"} className="hud-panel" style={{ background: "rgba(10,8,22,0.8)", border: `1px solid ${phase === "done" ? "rgba(0,230,118,0.2)" : "rgba(255,64,129,0.14)"}`, borderRadius: 18, padding: "30px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: phase === "boost" ? "radial-gradient(circle at 50% 40%, rgba(255,64,129,0.08), transparent 60%)" : phase === "after" ? "radial-gradient(circle at 50% 40%, rgba(0,230,118,0.08), transparent 60%)" : "radial-gradient(circle at 50% 40%, rgba(0,229,255,0.05), transparent 60%)" }} />
 
           {/* Center visual */}
@@ -318,13 +318,17 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
 
           {(phase === "before" || phase === "after") && (
             <>
-              <BoostGauge
-                value={live}
-                max={Math.max(50, (phase === "after" ? (after || before) : before) * 2.2, 100)}
-                color={phase === "after" ? "#00e676" : "#00e5ff"}
-                label={phase === "before" ? "Measuring — Single Stream" : "Boosted — 4 Streams"}
-                boost={phase === "after"}
-              />
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <EqualizerBars active={phase === "before"} color="#00e5ff" bars={6} height={70} />
+                <BoostGauge
+                  value={live}
+                  max={Math.max(50, (phase === "after" ? (after || before) : before) * 2.2, 100)}
+                  color={phase === "after" ? "#00e676" : "#00e5ff"}
+                  label={phase === "before" ? "Measuring — Single Stream" : "Boosted — 4 Streams"}
+                  boost={phase === "after"}
+                />
+                <EqualizerBars active={phase === "after"} color="#ff4081" bars={6} height={70} />
+              </div>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
                 <StreamBars count={phase === "after" ? 4 : 1} />
                 <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "monospace" }}>
