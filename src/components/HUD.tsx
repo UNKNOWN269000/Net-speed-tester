@@ -46,7 +46,7 @@ const TICK = "SYS.LINK ACTIVE // UPLINK 98.4% // LATENCY NOMINAL // SECTOR 7G //
 export function DataTicker({ color = "rgba(0,229,255,0.3)" }: { color?: string }) {
   const content = TICK.repeat(6);
   return (
-    <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 6, height: 22, overflow: "hidden", background: "rgba(4,4,10,0.82)", borderTop: "1px solid rgba(0,229,255,0.1)", display: "flex", alignItems: "center", pointerEvents: "none", fontFamily: TECH, fontSize: 9, letterSpacing: 2, color }}>
+    <div className="data-ticker" style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 6, height: 22, overflow: "hidden", background: "rgba(4,4,10,0.82)", borderTop: "1px solid rgba(0,229,255,0.1)", display: "flex", alignItems: "center", pointerEvents: "none", fontFamily: TECH, fontSize: 9, letterSpacing: 2, color }}>
       <div style={{ display: "flex", width: "max-content", animation: "ticker 30s linear infinite" }}>
         <span style={{ whiteSpace: "nowrap", paddingRight: 0 }}>{content}</span>
         <span style={{ whiteSpace: "nowrap" }}>{content}</span>
@@ -153,7 +153,7 @@ export function BootSequence({ onDone }: { onDone: () => void }) {
   }, []);
   return (
     <div onClick={onDone} style={{ position: "fixed", inset: 0, zIndex: 100, background: "#030308", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", opacity: fade ? 0 : 1, transition: "opacity 0.6s" }}>
-      <div style={{ fontFamily: TECH, fontSize: 13, color: "#00e5ff", textShadow: "0 0 10px rgba(0,229,255,0.6)", lineHeight: 1.9, minWidth: 420, maxWidth: "92vw", letterSpacing: 0.5 }}>
+      <div className="boot-term" style={{ fontFamily: TECH, fontSize: 13, color: "#00e5ff", textShadow: "0 0 10px rgba(0,229,255,0.6)", lineHeight: 1.9, minWidth: "min(420px, 86vw)", maxWidth: "92vw", letterSpacing: 0.5 }}>
         {lines.map((l, i) => (
           <div key={i} style={{ whiteSpace: "pre" }}>{l}</div>
         ))}
@@ -226,7 +226,7 @@ export function Typewriter({ text, speed = 18, delay = 0 }: { text: string; spee
 /* ─── Equalizer bars ─── */
 export function EqualizerBars({ active, color = "#00e5ff", bars = 8, height = 44 }: { active: boolean; color?: string; bars?: number; height?: number }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height, flexShrink: 0 }}>
+    <div className="eq-bars" style={{ display: "flex", alignItems: "flex-end", gap: 3, height, flexShrink: 0 }}>
       {Array.from({ length: bars }).map((_, i) => (
         <div key={i} style={{
           width: 3, height: "100%", borderRadius: 2,
@@ -338,4 +338,19 @@ export function useCountUp(target: number, duration = 650, decimals = 2): string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, duration]);
   return val.toFixed(decimals);
+}
+
+/* ─── Responsive "is mobile" hook (matchMedia based) ─── */
+export function useIsMobile(breakpoint = 640): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth <= breakpoint
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const fn = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener("change", fn);
+    setIsMobile(mq.matches);
+    return () => mq.removeEventListener("change", fn);
+  }, [breakpoint]);
+  return isMobile;
 }

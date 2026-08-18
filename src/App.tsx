@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import HyperBG from "./components/HyperBG";
+import Scan3D from "./components/Scan3D";
 import BoostPage from "./Boost";
-import { SciFiOverlay, DataTicker, HudFrame, GlitchText, SciButton, Clock, SectionTitle, SignalBars, HudChip, HudReticle, HudSideRail, BootSequence, EqualizerBars, useCountUp } from "./components/HUD";
+import { SciFiOverlay, DataTicker, HudFrame, GlitchText, SciButton, Clock, SectionTitle, SignalBars, HudChip, HudReticle, HudSideRail, BootSequence, EqualizerBars, useCountUp, useIsMobile } from "./components/HUD";
 import {
   fetchNetInfo,
   getDeviceNet,
@@ -251,53 +252,7 @@ function History({ data, onClear, className }: { data: Result[]; onClear: () => 
   );
 }
 
-/* ─── Ping Radar ─── */
-function PingRadar({ currentPing, pings }: { currentPing: number; pings: number[] }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "20px 0" }}>
-      <div style={{ position: "relative", width: 200, height: 200 }}>
-        {[1, 2, 3].map(i => (<div key={i} style={{ position: "absolute", borderRadius: "50%", border: "1px solid rgba(0,229,255,0.15)", inset: `${(3 - i) * 22}px`, animation: `pulse-glow ${1.5 + i * 0.2}s ease-in-out infinite ${i * 0.3}s` }} />))}
-        <div style={{ position: "absolute", inset: 0, animation: "spin-slow 2s linear infinite" }}>
-          <div style={{ position: "absolute", top: "50%", left: "50%", width: "50%", height: 2, background: "linear-gradient(90deg, #00e5ff, transparent)", transformOrigin: "left center" }} />
-        </div>
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontSize: 40, fontWeight: 800, color: "#00e5ff", fontFamily: "'Orbitron', monospace", textShadow: "0 0 20px #00e5ff90" }}>{currentPing.toFixed(0)}</div>
-          <div style={{ fontSize: 10, letterSpacing: 5, color: "#00e5ff70", fontFamily: "'Orbitron', monospace" }}>MS</div>
-        </div>
-      </div>
-      {/* Mini ping dots */}
-      <div style={{ display: "flex", gap: 3, marginTop: 12, alignItems: "flex-end", height: 30 }}>
-        {pings.map((p, i) => (
-          <div key={i} style={{ width: 4, borderRadius: 2, background: p < 30 ? "#00e676" : p < 80 ? "#00e5ff" : "#ff9100", height: Math.max(4, Math.min(30, p / 3)), transition: "height 0.3s", boxShadow: `0 0 4px ${p < 30 ? "#00e67640" : p < 80 ? "#00e5ff40" : "#ff910040"}` }} />
-        ))}
-      </div>
-      <div style={{ marginTop: 8, fontSize: 11, letterSpacing: 4, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "monospace" }}>Measuring Latency ({pings.length}/10)</div>
-    </div>
-  );
-}
 
-/* ─── Init Loader ─── */
-function InitLoader({ label }: { label: string }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "30px 0" }}>
-      <div style={{ position: "relative", width: 140, height: 140 }}>
-        {[0, 1, 2].map(i => (
-          <div key={i} style={{ position: "absolute", inset: 0, animation: `${i % 2 === 0 ? "spin-slow" : "spin-reverse"} ${8 - i * 2}s linear infinite` }}>
-            <svg viewBox="0 0 100 100" style={{ width: "100%", height: "100%" }}>
-              <polygon points="50,5 93,27 93,73 50,95 7,73 7,27" fill="none" stroke={`rgba(0,229,255,${0.12 + i * 0.08})`} strokeWidth="0.7" strokeDasharray={`${10 + i * 5} ${6 + i * 3}`} />
-            </svg>
-          </div>
-        ))}
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 64, height: 64, borderRadius: "50%", border: "1px solid rgba(0,229,255,0.25)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 30px rgba(0,229,255,0.15)", animation: "pulse-glow 1.5s ease-in-out infinite" }}>
-            <span style={{ fontSize: 22, animation: "spin-slow 3s linear infinite" }}>🌐</span>
-          </div>
-        </div>
-      </div>
-      <div style={{ marginTop: 16, fontSize: 10, letterSpacing: 3, color: "#00e5ff60", textTransform: "uppercase", fontFamily: "'Orbitron', monospace", animation: "pulse-glow 2s ease-in-out infinite", textAlign: "center", maxWidth: 260 }}>{label}</div>
-    </div>
-  );
-}
 
 /* ═══════════════════ MAIN APP ═══════════════════ */
 export default function App() {
@@ -464,6 +419,7 @@ export default function App() {
   const ulDisp = useCountUp(ul, 700, 2);
   const pingDisp = useCountUp(pingVal, 700, 1);
   const jitterDisp = useCountUp(jitterVal, 700, 1);
+  const isMobile = useIsMobile(640);
 
   return (
     <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
@@ -484,20 +440,20 @@ export default function App() {
       {isActive && <div style={{ position: "fixed", left: 0, right: 0, top: scanY, height: 2, zIndex: 10, background: "linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent)", pointerEvents: "none", boxShadow: "0 0 12px rgba(0,229,255,0.4)" }} />}
 
       {/* ─── Header ─── */}
-      <header style={{ position: "relative", zIndex: 20, padding: "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(0,229,255,0.08)", background: "linear-gradient(180deg, rgba(10,10,25,0.6), transparent)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <header style={{ position: "relative", zIndex: 20, padding: isMobile ? "10px 12px" : "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(0,229,255,0.08)", background: "linear-gradient(180deg, rgba(10,10,25,0.6), transparent)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 12 }}>
           <div style={{ position: "relative" }}>
-            <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(0,229,255,0.3)", boxShadow: "0 0 18px rgba(0,229,255,0.2)", objectFit: "cover", filter: "saturate(1.2)" }} />
+            <img src="/Logo.png" alt="Logo" style={{ width: isMobile ? 34 : 42, height: isMobile ? 34 : 42, borderRadius: 10, border: "1px solid rgba(0,229,255,0.3)", boxShadow: "0 0 18px rgba(0,229,255,0.2)", objectFit: "cover", filter: "saturate(1.2)" }} />
             <div style={{ position: "absolute", inset: -3, borderRadius: 12, border: "1px solid rgba(0,229,255,0.2)", animation: "pulse-glow 2.4s ease-in-out infinite", pointerEvents: "none" }} />
           </div>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: 3, animation: "flicker 6s infinite" }}>
+            <div style={{ fontSize: isMobile ? 11 : 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: isMobile ? 1.5 : 3, animation: "flicker 6s infinite" }}>
               <span style={{ color: "#00e5ff", textShadow: "0 0 14px #00e5ff90" }}>UNKNOWN</span>
               <span style={{ color: "rgba(255,255,255,0.25)", margin: "0 5px" }}>/</span>
               <span style={{ color: "#ff4081", textShadow: "0 0 14px #ff408190" }}>SPEED TEST</span>
-              <span style={{ color: "#00e676", marginLeft: 8, fontSize: 10, animation: "blink 1.6s infinite" }}>●</span>
+              <span style={{ color: "#00e676", marginLeft: isMobile ? 5 : 8, fontSize: isMobile ? 8 : 10, animation: "blink 1.6s infinite" }}>●</span>
             </div>
-            <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Real-Time Network Analysis // SYS.LINK v2.0</div>
+            {!isMobile && <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Real-Time Network Analysis // SYS.LINK v2.0</div>}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -521,7 +477,7 @@ export default function App() {
       </header>
 
       {/* ─── Main ─── */}
-      <main style={{ position: "relative", zIndex: 20, padding: "0 12px 30px", maxWidth: 1200, margin: "0 auto" }}>
+      <main style={{ position: "relative", zIndex: 20, padding: isMobile ? "0 8px 40px" : "0 12px 30px", maxWidth: 1200, margin: "0 auto" }}>
         <PhaseSteps phase={phase} />
 
         {/* Status */}
@@ -580,22 +536,40 @@ export default function App() {
             </HudFrame>
           </div>
 
-          {/* CENTER: Gauge + Wave + Button */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-            {phase === "init" ? (
-              <InitLoader label="Detecting your network & server..." />
-            ) : phase === "ping" ? (
-              <PingRadar currentPing={pingVal} pings={pingList} />
+          {/* CENTER: 3D scan / Gauge + Wave + Button */}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: isMobile ? 10 : 14 }}>
+            {isActive ? (
+              <HudFrame
+                label={phase === "init" ? "Scan // Network" : phase === "ping" ? "Scan // Latency" : phase === "upload" ? "Scan // Uplink" : "Scan // Downlink"}
+                color={phase === "upload" ? "#ff4081" : "#00e5ff"}
+                className="hud-panel"
+                style={{ padding: "14px 16px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)" }}
+              >
+                <Scan3D
+                  active
+                  size={isMobile ? 180 : 250}
+                  color={phase === "upload" ? "#ff4081" : "#00e5ff"}
+                  value={phase === "download" || phase === "upload" ? curSpeed : phase === "ping" ? pingVal : 0}
+                  unit={phase === "download" || phase === "upload" ? "Mbps" : phase === "ping" ? "ms" : ""}
+                  label={phase === "init" ? "Scanning Network" : phase === "ping" ? "Ping Lock" : phase === "download" ? "Downloading" : "Uploading"}
+                  sub={phase === "ping" ? `PROBE ${pingList.length}/10` : phase === "init" ? "probing edge node" : undefined}
+                />
+                <div style={{ display: "flex", gap: isMobile ? 10 : 16, justifyContent: "center", fontFamily: "'Share Tech Mono', monospace", fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.3)", marginTop: 4 }}>
+                  <span>PEAK <span style={{ color: "#00e5ff" }}>{dl > 0 ? dl.toFixed(1) : "0.0"}</span></span>
+                  <span>LIVE <span style={{ color: "#ab47bc" }}>{curSpeed.toFixed(1)}</span></span>
+                  <span>LINK <span style={{ color: "#00e5ff" }}>SYNC</span></span>
+                </div>
+              </HudFrame>
             ) : (
-              <HudFrame label={phase === "upload" ? "Uplink // Upload" : phase === "done" ? "Mission Complete" : "Downlink // Download"} color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"} className="hud-panel" style={{ padding: "16px 18px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)", display: "flex", alignItems: "center", gap: 10 }}>
-                <EqualizerBars active={phase === "download"} color="#00e5ff" bars={5} height={64} />
+              <HudFrame label={phase === "done" ? "Mission Complete" : "Standby"} color={phase === "done" ? "#00e676" : "#00e5ff"} className="hud-panel" style={{ padding: "16px 18px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)", display: "flex", alignItems: "center", gap: 10 }}>
+                <EqualizerBars active={false} color="#00e5ff" bars={5} height={64} />
                 <div>
                 <Gauge
-                  value={phase === "download" || phase === "upload" ? curSpeed : 0}
-                  max={phase === "upload" ? Math.max(100, ul * 2 || 100) : Math.max(100, dl * 2 || 500)}
-                  color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"}
-                  label={phase === "download" ? "DOWNLOAD" : phase === "upload" ? "UPLOAD" : phase === "done" ? "COMPLETE" : "READY"}
-                  active={isActive}
+                  value={phase === "done" ? dl : 0}
+                  max={Math.max(100, dl * 2 || 500)}
+                  color={phase === "done" ? "#00e676" : "#00e5ff"}
+                  label={phase === "done" ? "COMPLETE" : "READY"}
+                  active={false}
                 />
                 <div style={{ display: "flex", gap: 16, justifyContent: "center", fontFamily: "'Share Tech Mono', monospace", fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.3)", marginTop: 2 }}>
                   <span>PEAK <span style={{ color: "#00e5ff" }}>{dl > 0 ? dl.toFixed(1) : "0.0"}</span></span>
@@ -603,7 +577,7 @@ export default function App() {
                   <span>LINK <span style={{ color: phase === "done" ? "#00e676" : "#00e5ff" }}>{phase === "done" ? "LOCKED" : "SYNC"}</span></span>
                 </div>
                 </div>
-                <EqualizerBars active={phase === "upload"} color="#ff4081" bars={5} height={64} />
+                <EqualizerBars active={false} color="#ff4081" bars={5} height={64} />
               </HudFrame>
             )}
 

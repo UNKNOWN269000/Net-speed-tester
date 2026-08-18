@@ -29,7 +29,10 @@ export default function HyperBG() {
     resize();
     window.addEventListener("resize", resize);
 
-    for (let i = 0; i < 150; i++) {
+    const small = window.innerWidth < 640;
+    const starCount = small ? 75 : 150;
+    const meteorMax = small ? 60 : 120;
+    for (let i = 0; i < starCount; i++) {
       const layer = Math.random();
       stars.push({
         x: Math.random() * w, y: Math.random() * h,
@@ -103,7 +106,7 @@ export default function HyperBG() {
 
       // shooting stars
       meteorTimer -= 1;
-      if (meteorTimer <= 0) { addMeteor(); meteorTimer = 45 + Math.random() * 90; }
+      if (meteorTimer <= 0) { addMeteor(); meteorTimer = meteorMax * 0.75 + Math.random() * meteorMax; }
       for (let i = meteors.length - 1; i >= 0; i--) {
         const m = meteors[i];
         m.x += m.vx; m.y += m.vy; m.life++;

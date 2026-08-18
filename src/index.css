@@ -187,3 +187,31 @@ body {
 @media (max-width: 1120px) {
   .side-rail { display: none; }
 }
+
+/* ─── mobile / touch optimization ─── */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  html, body, #root {
+    overflow-x: hidden;
+  }
+  /* decorative equalizers take too much room on small screens */
+  .eq-bars { display: none !important; }
+  /* lighter overlay layers on mobile for perf + readability */
+  .hex-overlay { opacity: 0.028; }
+  .data-ticker { font-size: 7px; height: 18px; }
+  .boot-term { font-size: 10px; line-height: 1.7; }
+  .boot-term > div { white-space: pre-wrap; }
+  .hud-panel { border-radius: 10px; }
+  /* slimmer HUD frame labels so they don't overflow narrow screens */
+  .sci-btn { letter-spacing: 2px; }
+}
+
+@media (max-width: 380px) {
+  .boot-term { font-size: 9px; }
+}

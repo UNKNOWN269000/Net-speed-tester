@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import HyperBG from "./components/HyperBG";
-import { HudFrame, GlitchText, SciButton, Clock, HudChip, EqualizerBars } from "./components/HUD";
+import Scan3D from "./components/Scan3D";
+import { HudFrame, GlitchText, SciButton, Clock, HudChip, useIsMobile } from "./components/HUD";
 import { fetchNetInfo, measureDownload, measureDownloadBoosted, type NetInfo } from "./lib/network";
 
 /* ──────────────── TYPES ──────────────── */
@@ -22,102 +23,6 @@ const STEPS = [
 ];
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-/* ──────────────── Mini Gauge ──────────────── */
-function BoostGauge({ value, max, color, label, boost }: { value: number; max: number; color: string; label: string; boost?: boolean }) {
-  const size = 250, sw = 10;
-  const r = (size - sw * 2) / 2 - 16;
-  const circ = 2 * Math.PI * r;
-  const startA = 135, arcA = 270;
-  const pct = Math.min(value / max, 1);
-  const dash = circ * (arcA / 360);
-  const off = dash * (1 - pct);
-  const cx = size / 2, cy = size / 2;
-  const startRad = (startA * Math.PI) / 180;
-  const endRad = ((startA + arcA) * Math.PI) / 180;
-  const x1 = cx + Math.cos(startRad) * r, y1 = cy + Math.sin(startRad) * r;
-  const x2 = cx + Math.cos(endRad) * r, y2 = cy + Math.sin(endRad) * r;
-  const arc = `M ${x1} ${y1} A ${r} ${r} 0 1 1 ${x2} ${y2}`;
-
-  const ticks = [];
-  for (let i = 0; i <= 24; i++) {
-    const a = startA + (i / 24) * arcA;
-    const rad = (a * Math.PI) / 180;
-    const major = i % 4 === 0;
-    const ir = r - (major ? 14 : 9), or = r - 3;
-    const on = i / 24 <= pct;
-    ticks.push(<line key={i} x1={cx + Math.cos(rad) * ir} y1={cy + Math.sin(rad) * ir} x2={cx + Math.cos(rad) * or} y2={cy + Math.sin(rad) * or} stroke={on ? color : "rgba(255,255,255,0.12)"} strokeWidth={major ? 2 : 1} style={on ? { filter: `drop-shadow(0 0 3px ${color})` } : undefined} />);
-  }
-
-  return (
-    <div style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
-      <svg width={size} height={size} style={{ filter: `drop-shadow(0 0 12px ${color}30)` }}>
-        <defs>
-          <linearGradient id="boost-gauge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={color} />
-            <stop offset="100%" stopColor={color + "80"} />
-          </linearGradient>
-        </defs>
-        <path d={arc} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={sw} strokeLinecap="round" />
-        <path d={arc} fill="none" stroke="url(#boost-gauge-grad)" strokeWidth={sw} strokeLinecap="round" strokeDasharray={dash} strokeDashoffset={off} style={{ transition: "stroke-dashoffset 0.3s ease-out", filter: `drop-shadow(0 0 8px ${color})` }} />
-        {ticks}
-        <circle cx={cx} cy={cy} r={46} fill="rgba(6,6,15,0.85)" stroke={color + "30"} strokeWidth={1} />
-        <circle cx={cx} cy={cy} r={40} fill="none" stroke={color + "25"} strokeWidth={1} strokeDasharray="6 10" style={{ animation: "spin-reverse 8s linear infinite", transformOrigin: `${cx}px ${cy}px` }} />
-        <circle cx={cx} cy={cy} r={r + 13} fill="none" stroke={color + "12"} strokeWidth={0.5} strokeDasharray="4 8" style={{ animation: "spin-slow 22s linear infinite", transformOrigin: `${cx}px ${cy}px` }} />
-      </svg>
-      <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", textAlign: "center" }}>
-        <div style={{ fontSize: 34, fontWeight: 800, color, letterSpacing: 2, textShadow: `0 0 20px ${color}90`, fontFamily: "'Orbitron', monospace" }}>{value.toFixed(1)}</div>
-        <div style={{ fontSize: 9, letterSpacing: 4, color: color + "80", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>Mbps</div>
-      </div>
-      <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, letterSpacing: 5, textTransform: "uppercase", color, textShadow: `0 0 10px ${color}60`, fontFamily: "'Orbitron', monospace", display: "flex", alignItems: "center", gap: 8 }}>
-        {boost && <span style={{ display: "inline-block", animation: "spin-slow 1.2s linear infinite" }}>⚡</span>}
-        {label}
-      </div>
-    </div>
-  );
-}
-
-/* ──────────────── Turbo ring (boost animation) ──────────────── */
-function TurboRing() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!;
-    const ctx = c.getContext("2d")!;
-    let id = 0;
-    let t = 0;
-    const draw = () => {
-      t += 0.09;
-      const w = c.width, h = c.height, cx = w / 2, cy = h / 2;
-      ctx.clearRect(0, 0, w, h);
-      const colors = ["#00e5ff", "#ff4081", "#ab47bc", "#00e676"];
-      for (let ring = 0; ring < 4; ring++) {
-        const R = 34 + ring * 22;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, t * (0.6 + ring * 0.35) * (ring % 2 === 0 ? 1 : -1), t * (0.6 + ring * 0.35) * (ring % 2 === 0 ? 1 : -1) + Math.PI * (0.55 + ring * 0.12));
-        ctx.strokeStyle = colors[ring] + "99";
-        ctx.lineWidth = 2.5 - ring * 0.4;
-        ctx.shadowColor = colors[ring];
-        ctx.shadowBlur = 10;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
-      // center bolt
-      ctx.font = "30px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.shadowColor = "#ff4081";
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = "#fff";
-      ctx.fillText("⚡", cx, cy + 1);
-      ctx.shadowBlur = 0;
-      id = requestAnimationFrame(draw);
-    };
-    c.width = 240; c.height = 240;
-    draw();
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return <canvas ref={ref} style={{ width: 240, height: 240 }} />;
-}
 
 /* ──────────────── Stream bars ──────────────── */
 function StreamBars({ count }: { count: number }) {
@@ -190,6 +95,8 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
   }, []);
 
   const running = phase === "before" || phase === "boost" || phase === "after";
+  const isMobile = useIsMobile(640);
+  const scanSize = isMobile ? 180 : 250;
 
   const runBoost = useCallback(async () => {
     if (runningRef.current) return;
@@ -244,28 +151,28 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
   }, []);
 
   const statusChip = boostActive
-    ? { text: "⚡ BOOSTED — 4 parallel streams active", color: "#00e676" }
-    : { text: "Standard mode — single stream", color: "rgba(255,255,255,0.35)" };
+    ? { text: isMobile ? "⚡ BOOSTED" : "⚡ BOOSTED — 4 parallel streams active", color: "#00e676" }
+    : { text: isMobile ? "STANDARD MODE" : "Standard mode — single stream", color: "rgba(255,255,255,0.35)" };
 
   return (
     <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
       <HyperBG />
 
       {/* ─── Header ─── */}
-      <header style={{ position: "relative", zIndex: 20, padding: "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(255,64,129,0.1)", background: "linear-gradient(180deg, rgba(14,6,18,0.6), transparent)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <header style={{ position: "relative", zIndex: 20, padding: isMobile ? "10px 12px" : "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(255,64,129,0.1)", background: "linear-gradient(180deg, rgba(14,6,18,0.6), transparent)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 12 }}>
           <div style={{ position: "relative" }}>
-            <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(255,64,129,0.35)", boxShadow: "0 0 18px rgba(255,64,129,0.25)", objectFit: "cover", filter: "saturate(1.3) hue-rotate(-10deg)" }} />
+            <img src="/Logo.png" alt="Logo" style={{ width: isMobile ? 34 : 42, height: isMobile ? 34 : 42, borderRadius: 10, border: "1px solid rgba(255,64,129,0.35)", boxShadow: "0 0 18px rgba(255,64,129,0.25)", objectFit: "cover", filter: "saturate(1.3) hue-rotate(-10deg)" }} />
             <div style={{ position: "absolute", inset: -3, borderRadius: 12, border: "1px solid rgba(255,64,129,0.25)", animation: "pulse-glow 2.4s ease-in-out infinite", pointerEvents: "none" }} />
           </div>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: 3, animation: "flicker 7s infinite" }}>
+            <div style={{ fontSize: isMobile ? 11 : 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: isMobile ? 1.5 : 3, animation: "flicker 7s infinite" }}>
               <span style={{ color: "#ff4081", textShadow: "0 0 14px #ff408190" }}>UNKNOWN</span>
               <span style={{ color: "rgba(255,255,255,0.25)", margin: "0 5px" }}>/</span>
               <span style={{ color: "#00e5ff", textShadow: "0 0 14px #00e5ff90" }}>BOOSTER</span>
-              <span style={{ color: "#ff9100", marginLeft: 8, fontSize: 10, animation: "blink 1.4s infinite" }}>▲</span>
+              <span style={{ color: "#ff9100", marginLeft: isMobile ? 5 : 8, fontSize: isMobile ? 8 : 10, animation: "blink 1.4s infinite" }}>▲</span>
             </div>
-            <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Parallel Stream Acceleration // MK.II</div>
+            {!isMobile && <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Parallel Stream Acceleration // MK.II</div>}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -278,7 +185,7 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
       </header>
 
       {/* ─── Main ─── */}
-      <main style={{ position: "relative", zIndex: 20, padding: "0 12px 40px", maxWidth: 900, margin: "0 auto" }}>
+      <main style={{ position: "relative", zIndex: 20, padding: isMobile ? "0 8px 44px" : "0 12px 40px", maxWidth: 900, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <div style={{ fontSize: 11, letterSpacing: 4, color: "#ff4081", textTransform: "uppercase", fontFamily: "'Orbitron', monospace", textShadow: "0 0 12px #ff408180", marginBottom: 8 }}>
             <GlitchText text="⚡ NETWORK BOOSTER" color="#ff4081" size={11} letterSpacing={4} />
@@ -318,20 +225,18 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
 
           {(phase === "before" || phase === "after") && (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <EqualizerBars active={phase === "before"} color="#00e5ff" bars={6} height={70} />
-                <BoostGauge
-                  value={live}
-                  max={Math.max(50, (phase === "after" ? (after || before) : before) * 2.2, 100)}
-                  color={phase === "after" ? "#00e676" : "#00e5ff"}
-                  label={phase === "before" ? "Measuring — Single Stream" : "Boosted — 4 Streams"}
-                  boost={phase === "after"}
-                />
-                <EqualizerBars active={phase === "after"} color="#ff4081" bars={6} height={70} />
-              </div>
+              <Scan3D
+                active
+                size={scanSize}
+                color={phase === "after" ? "#00e676" : "#00e5ff"}
+                value={live}
+                unit="Mbps"
+                label={phase === "before" ? "Measuring" : "Boosted"}
+                sub={phase === "after" ? "4 parallel streams" : "single stream"}
+              />
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
                 <StreamBars count={phase === "after" ? 4 : 1} />
-                <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "monospace" }}>
+                <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "'Share Tech Mono', monospace" }}>
                   {phase === "before" ? "Measuring current speed..." : "Measuring boosted speed... ⚡"}
                 </div>
                 {phase === "after" && <StepList current={step} />}
@@ -342,7 +247,7 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
           {phase === "boost" && (
             <>
               <div style={{ animation: "hue-shift 6s linear infinite" }}>
-                <TurboRing />
+                <Scan3D active size={scanSize} color="#ff4081" value={0} label="Overdrive" sub="opening parallel streams" />
               </div>
               <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 4, color: "#ff4081", fontFamily: "'Orbitron', monospace", textShadow: "0 0 16px #ff408190", animation: "pulse-glow 1s ease-in-out infinite" }}>⚡ BOOSTING</div>
               <StepList current={step} />
