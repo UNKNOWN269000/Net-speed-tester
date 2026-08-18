@@ -1,28 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import ParticleBG from "./components/ParticleBG";
+import BoostPage from "./Boost";
+import {
+  fetchNetInfo,
+  getDeviceNet,
+  measureDownload,
+  measureDownloadBoosted,
+  measureUpload,
+  type NetInfo,
+  type DeviceNet,
+} from "./lib/network";
 
 /* ──────────────── TYPES ──────────────── */
 type Phase = "idle" | "init" | "ping" | "download" | "upload" | "done";
-
-interface NetInfo {
-  ip: string;
-  isp: string;
-  city: string;
-  region: string;
-  country: string;
-  timezone: string;
-  org: string;
-  lat: number;
-  lon: number;
-}
-
-interface DeviceNet {
-  type: string;
-  effectiveType: string;
-  downlink: number;
-  rtt: number;
-  saveData: boolean;
-  online: boolean;
-}
 
 interface Result {
   dl: number;
@@ -32,233 +22,7 @@ interface Result {
   time: string;
 }
 
-/* ──────── REAL NETWORK INFO FETCH ──────── */
-async function fetchNetInfo(): Promise<NetInfo> {
-  const fallback: NetInfo = {
-    ip: "—", isp: "—", city: "—", region: "—", country: "—",
-    timezone: "—", org: "—", lat: 0, lon: 0,
-  };
-  try {
-    // Try ipwho.is first (free, HTTPS, no key)
-    const r = await fetch("https://ipwho.is/", { signal: AbortSignal.timeout(5000) });
-    const d = await r.json();
-    if (d.success !== false && d.ip) {
-      return {
-        ip: d.ip || "—",
-        isp: d.connection?.isp || d.connection?.org || "—",
-        city: d.city || "—",
-        region: d.region || "—",
-        country: d.country || "—",
-        timezone: d.timezone?.id || "—",
-        org: d.connection?.org || d.connection?.isp || "—",
-        lat: d.latitude || 0,
-        lon: d.longitude || 0,
-      };
-    }
-  } catch { /* ignore */ }
-  try {
-    // Fallback: ipapi.co
-    const r = await fetch("https://ipapi.co/json/", { signal: AbortSignal.timeout(5000) });
-    const d = await r.json();
-    if (d.ip) {
-      return {
-        ip: d.ip, isp: d.org || "—", city: d.city || "—",
-        region: d.region || "—", country: d.country_name || "—",
-        timezone: d.timezone || "—", org: d.org || "—",
-        lat: d.latitude || 0, lon: d.longitude || 0,
-      };
-    }
-  } catch { /* ignore */ }
-  return fallback;
-}
-
-/* ──────── DEVICE NETWORK (Navigator API) ──────── */
-function getDeviceNet(): DeviceNet {
-  const nav = navigator as any;
-  const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
-  return {
-    type: conn?.type || "unknown",
-    effectiveType: conn?.effectiveType || "unknown",
-    downlink: conn?.downlink ?? -1,
-    rtt: conn?.rtt ?? -1,
-    saveData: conn?.saveData ?? false,
-    online: navigator.onLine,
-  };
-}
-
-/* (Ping is measured inline in startTest) */
-
-/* ──────── REAL DOWNLOAD SPEED TEST ──────── */
-async function measureDownload(
-  onProgress: (speedMbps: number, progress: number) => void,
-  signal: AbortSignal,
-): Promise<number> {
-  const sizes = [
-    100000,     // 100 KB warmup
-    500000,     // 500 KB
-    1000000,    // 1 MB
-    2000000,    // 2 MB
-    5000000,    // 5 MB
-    10000000,   // 10 MB
-    25000000,   // 25 MB
-  ];
-  const speeds: number[] = [];
-  let progress = 0;
-
-  for (let i = 0; i < sizes.length; i++) {
-    if (signal.aborted) break;
-    const bytes = sizes[i];
-    const url = `https://speed.cloudflare.com/__down?bytes=${bytes}&_=${Date.now()}`;
-    try {
-      const t0 = performance.now();
-      const resp = await fetch(url, { cache: "no-store", mode: "cors", signal });
-      if (!resp.body) {
-        // fallback: just await the blob
-        await resp.blob();
-      } else {
-        // Stream read to get progress
-        const reader = resp.body.getReader();
-        let received = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          received += value.length;
-        }
-      }
-      const t1 = performance.now();
-      const durationSec = (t1 - t0) / 1000;
-      const bitsLoaded = bytes * 8;
-      const speedMbps = bitsLoaded / durationSec / 1_000_000;
-      // Only count non-warmup measurements (skip first if tiny)
-      if (i > 0 || durationSec > 0.05) {
-        speeds.push(speedMbps);
-      }
-      progress = (i + 1) / sizes.length;
-      const currentAvg = speeds.length > 0
-        ? speeds.reduce((a, b) => a + b, 0) / speeds.length
-        : speedMbps;
-      onProgress(currentAvg, progress);
-
-      // If a single request took >3s, we have enough data
-      if (durationSec > 3) break;
-    } catch (e: any) {
-      if (e.name === "AbortError") break;
-      // skip failed request
-    }
-  }
-  if (speeds.length === 0) return 0;
-  // Use 90th percentile
-  const sorted = [...speeds].sort((a, b) => a - b);
-  const idx = Math.floor(sorted.length * 0.9);
-  return sorted[Math.min(idx, sorted.length - 1)];
-}
-
-/* ──────── REAL UPLOAD SPEED TEST ──────── */
-async function measureUpload(
-  onProgress: (speedMbps: number, progress: number) => void,
-  signal: AbortSignal,
-): Promise<number> {
-  const sizes = [
-    100000,   // 100 KB warmup
-    500000,   // 500 KB
-    1000000,  // 1 MB
-    2000000,  // 2 MB
-    5000000,  // 5 MB
-  ];
-  const speeds: number[] = [];
-  let progress = 0;
-
-  for (let i = 0; i < sizes.length; i++) {
-    if (signal.aborted) break;
-    const bytes = sizes[i];
-    const payload = new Uint8Array(bytes);
-    // Fill with random-ish data to avoid compression
-    for (let j = 0; j < Math.min(bytes, 1024); j++) {
-      payload[j] = Math.floor(Math.random() * 256);
-    }
-    const url = `https://speed.cloudflare.com/__up`;
-    try {
-      const t0 = performance.now();
-      await fetch(url, {
-        method: "POST",
-        cache: "no-store",
-        mode: "cors",
-        body: payload.buffer,
-        signal,
-      });
-      const t1 = performance.now();
-      const durationSec = (t1 - t0) / 1000;
-      const bitsLoaded = bytes * 8;
-      const speedMbps = bitsLoaded / durationSec / 1_000_000;
-      if (i > 0 || durationSec > 0.05) {
-        speeds.push(speedMbps);
-      }
-      progress = (i + 1) / sizes.length;
-      const currentAvg = speeds.length > 0
-        ? speeds.reduce((a, b) => a + b, 0) / speeds.length
-        : speedMbps;
-      onProgress(currentAvg, progress);
-      if (durationSec > 3) break;
-    } catch (e: any) {
-      if (e.name === "AbortError") break;
-    }
-  }
-  if (speeds.length === 0) return 0;
-  const sorted = [...speeds].sort((a, b) => a - b);
-  const idx = Math.floor(sorted.length * 0.9);
-  return sorted[Math.min(idx, sorted.length - 1)];
-}
-
 /* ═══════════ UI COMPONENTS ═══════════ */
-
-/* ─── Particle BG ─── */
-function ParticleBG() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!;
-    const ctx = c.getContext("2d")!;
-    let id = 0;
-    const ps: { x: number; y: number; vx: number; vy: number; s: number; c: string }[] = [];
-    const colors = ["#00e5ff", "#ab47bc", "#ff4081", "#00e676"];
-    const resize = () => { c.width = innerWidth; c.height = innerHeight; };
-    resize();
-    window.addEventListener("resize", resize);
-    for (let i = 0; i < 50; i++) {
-      ps.push({
-        x: Math.random() * c.width, y: Math.random() * c.height,
-        vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
-        s: Math.random() * 2 + 0.5, c: colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
-    const draw = () => {
-      ctx.fillStyle = "rgba(6,6,15,0.18)"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = "rgba(0,229,255,0.025)"; ctx.lineWidth = 0.5;
-      for (let x = 0; x < c.width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
-      for (let y = 0; y < c.height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
-      ps.forEach((p, i) => {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0) p.x = c.width; if (p.x > c.width) p.x = 0;
-        if (p.y < 0) p.y = c.height; if (p.y > c.height) p.y = 0;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
-        ctx.fillStyle = p.c + "90"; ctx.fill();
-        for (let j = i + 1; j < ps.length; j++) {
-          const dx = p.x - ps[j].x, dy = p.y - ps[j].y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 120) {
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ps[j].x, ps[j].y);
-            ctx.strokeStyle = p.c + Math.floor((1 - d / 120) * 25).toString(16).padStart(2, "0");
-            ctx.lineWidth = 0.4; ctx.stroke();
-          }
-        }
-      });
-      id = requestAnimationFrame(draw);
-    };
-    ctx.fillStyle = "#06060f"; ctx.fillRect(0, 0, c.width, c.height);
-    draw();
-    return () => { cancelAnimationFrame(id); window.removeEventListener("resize", resize); };
-  }, []);
-  return <canvas ref={ref} style={{ position: "fixed", inset: 0, zIndex: 0, opacity: 0.6, pointerEvents: "none" }} />;
-}
 
 /* ─── Arc Gauge ─── */
 function Gauge({ value, max, color, label, active }: { value: number; max: number; color: string; label: string; active: boolean }) {
@@ -535,6 +299,10 @@ function InitLoader({ label }: { label: string }) {
 
 /* ═══════════════════ MAIN APP ═══════════════════ */
 export default function App() {
+  const [page, setPage] = useState<"home" | "boost">(() =>
+    typeof window !== "undefined" && window.location.hash === "#/boost" ? "boost" : "home"
+  );
+  const [boostActive, setBoostActive] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [curSpeed, setCurSpeed] = useState(0);
   const [dlProgress, setDlProgress] = useState(0);
@@ -563,6 +331,13 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("unknown_speedtest_history", JSON.stringify(history)); } catch { /* ignore */ }
   }, [history]);
+
+  // Lightweight hash routing: "#/boost" = Booster page, otherwise home
+  useEffect(() => {
+    const onHash = () => setPage(window.location.hash === "#/boost" ? "boost" : "home");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   // Fetch real network info on mount
   useEffect(() => {
@@ -630,9 +405,10 @@ export default function App() {
     }
     if (!running.current) return;
 
-    // 3. Download test
+    // 3. Download test (multi-stream parallel connections while boosted)
     setPhase("download");
-    const dlResult = await measureDownload((speed, prog) => {
+    const dlFn = boostActive ? measureDownloadBoosted : measureDownload;
+    const dlResult = await dlFn((speed, prog) => {
       setCurSpeed(speed); setDl(speed); setDlProgress(prog);
     }, signal);
     setDl(dlResult); setCurSpeed(0);
@@ -652,7 +428,7 @@ export default function App() {
     const ts = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
     setHistory(h => [...h.slice(-9), { dl: dlResult, ul: ulResult, ping: pingVal, jitter: jitterVal, time: ts }]);
     running.current = false;
-  }, []);
+  }, [boostActive]);
 
   const cancel = useCallback(() => {
     running.current = false;
@@ -675,6 +451,14 @@ export default function App() {
   return (
     <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#06060f" }}>
       <ParticleBG />
+      {page === "boost" ? (
+        <BoostPage
+          boostActive={boostActive}
+          onBoosted={() => setBoostActive(true)}
+          onBack={() => { window.location.hash = "#/"; }}
+        />
+      ) : (
+      <>
       {isActive && <div style={{ position: "fixed", left: 0, right: 0, top: scanY, height: 2, zIndex: 10, background: "linear-gradient(90deg, transparent, rgba(0,229,255,0.25), transparent)", pointerEvents: "none" }} />}
 
       {/* ─── Header ─── */}
@@ -686,10 +470,24 @@ export default function App() {
             <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.2)", textTransform: "uppercase" }}>Real-Time Network Analysis</div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(12,12,30,0.6)", borderRadius: 20, padding: "5px 12px", border: "1px solid rgba(0,229,255,0.1)" }}>
-          <div style={{ width: 7, height: 7, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />
-          <span style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.35)", textTransform: "uppercase" }}>{deviceNet.online ? "Online" : "Offline"}</span>
-          {deviceNet.effectiveType !== "unknown" && <span style={{ fontSize: 9, letterSpacing: 1, color: "#00e5ff80", fontFamily: "monospace", marginLeft: 4 }}>{deviceNet.effectiveType.toUpperCase()}</span>}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {boostActive && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(0,230,118,0.08)", borderRadius: 20, padding: "5px 12px", border: "1px solid rgba(0,230,118,0.25)" }}>
+              <span style={{ fontSize: 10, animation: "pulse-glow 1.5s ease-in-out infinite" }}>⚡</span>
+              <span style={{ fontSize: 9, letterSpacing: 2, color: "#00e676", textTransform: "uppercase", fontWeight: 700, fontFamily: "monospace" }}>BOOSTED</span>
+            </div>
+          )}
+          <button onClick={() => { window.location.hash = "#/boost"; }}
+            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 20, border: boostActive ? "1px solid rgba(255,64,129,0.5)" : "1px solid rgba(255,64,129,0.3)", background: "linear-gradient(135deg, rgba(255,64,129,0.12), rgba(171,71,188,0.12))", color: "#ff4081", fontSize: 10, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2, cursor: "pointer", textTransform: "uppercase", textShadow: "0 0 10px #ff408160", boxShadow: "0 0 18px rgba(255,64,129,0.1)", transition: "all 0.3s" }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.boxShadow = "0 0 30px rgba(255,64,129,0.25)"; e.currentTarget.style.transform = "scale(1.03)"; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = boostActive ? "rgba(255,64,129,0.5)" : "rgba(255,64,129,0.3)"; e.currentTarget.style.boxShadow = "0 0 18px rgba(255,64,129,0.1)"; e.currentTarget.style.transform = "scale(1)"; }}>
+            <span style={{ fontSize: 12, animation: boostActive ? "pulse-glow 1.2s ease-in-out infinite" : "none" }}>⚡</span> BOOST
+          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(12,12,30,0.6)", borderRadius: 20, padding: "5px 12px", border: "1px solid rgba(0,229,255,0.1)" }}>
+            <div style={{ width: 7, height: 7, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />
+            <span style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.35)", textTransform: "uppercase" }}>{deviceNet.online ? "Online" : "Offline"}</span>
+            {deviceNet.effectiveType !== "unknown" && <span style={{ fontSize: 9, letterSpacing: 1, color: "#00e5ff80", fontFamily: "monospace", marginLeft: 4 }}>{deviceNet.effectiveType.toUpperCase()}</span>}
+          </div>
         </div>
       </header>
 
@@ -820,6 +618,36 @@ export default function App() {
           </div>
         </div>
 
+        {/* ─── Network Booster promo ─── */}
+        <div style={{ marginTop: 18, background: "linear-gradient(135deg, rgba(255,64,129,0.08), rgba(171,71,188,0.08), rgba(0,229,255,0.06))", border: boostActive ? "1px solid rgba(0,230,118,0.3)" : "1px solid rgba(255,64,129,0.2)", borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 15% 50%, rgba(255,64,129,0.1), transparent 50%)" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 14, position: "relative" }}>
+            <div style={{ width: 46, height: 46, borderRadius: 12, background: "rgba(255,64,129,0.12)", border: "1px solid rgba(255,64,129,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, boxShadow: "0 0 18px rgba(255,64,129,0.2)", animation: "pulse-glow 2s ease-in-out infinite" }}>🚀</div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 2, color: "#ff4081", fontFamily: "monospace", textTransform: "uppercase", textShadow: "0 0 10px #ff408160" }}>⚡ Network Booster</div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", marginTop: 3, maxWidth: 460, lineHeight: 1.6 }}>
+                {boostActive
+                  ? "Boosted mode is LIVE — your speed tests now use 4 parallel streams for faster downloads while this site is running."
+                  : "Unlock more of your bandwidth with parallel download streams. Boost stays active while this site is running."}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+            {boostActive && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 20, background: "rgba(0,230,118,0.1)", border: "1px solid rgba(0,230,118,0.3)" }}>
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#00e676", boxShadow: "0 0 8px #00e676", animation: "pulse-glow 1.5s ease-in-out infinite" }} />
+                <span style={{ fontSize: 9, letterSpacing: 2, color: "#00e676", fontFamily: "monospace", textTransform: "uppercase" }}>Active</span>
+              </div>
+            )}
+            <button onClick={() => { window.location.hash = "#/boost"; }}
+              style={{ padding: "11px 24px", borderRadius: 10, border: "1px solid rgba(255,64,129,0.4)", background: "linear-gradient(135deg, rgba(255,64,129,0.15), rgba(171,71,188,0.15))", color: "#fff", fontSize: 11, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2, cursor: "pointer", textTransform: "uppercase", textShadow: "0 0 10px #ff408170", boxShadow: "0 0 20px rgba(255,64,129,0.15)", transition: "all 0.3s" }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.boxShadow = "0 0 35px rgba(255,64,129,0.3)"; e.currentTarget.style.transform = "scale(1.03)"; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.4)"; e.currentTarget.style.boxShadow = "0 0 20px rgba(255,64,129,0.15)"; e.currentTarget.style.transform = "scale(1)"; }}>
+              {boostActive ? "⚡ MANAGE BOOST" : "⚡ BOOST NOW"}
+            </button>
+          </div>
+        </div>
+
         {/* History */}
         <History data={history} onClear={() => setHistory([])} />
 
@@ -836,6 +664,8 @@ export default function App() {
           <span style={{ fontSize: 8, letterSpacing: 2, fontFamily: "monospace", color: "#00e5ff25" }}>UNKNOWN SPEED TEST™ // Real-Time Analysis</span>
         </div>
       </main>
+      </>
+      )}
     </div>
   );
 }
