@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ParticleBG from "./components/ParticleBG";
+import { HudFrame, GlitchText, SciButton, Clock, HudChip } from "./components/HUD";
 import { fetchNetInfo, measureDownload, measureDownloadBoosted, type NetInfo } from "./lib/network";
 
 /* ──────────────── TYPES ──────────────── */
@@ -65,10 +66,10 @@ function BoostGauge({ value, max, color, label, boost }: { value: number; max: n
         <circle cx={cx} cy={cy} r={r + 13} fill="none" stroke={color + "12"} strokeWidth={0.5} strokeDasharray="4 8" style={{ animation: "spin-slow 22s linear infinite", transformOrigin: `${cx}px ${cy}px` }} />
       </svg>
       <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", textAlign: "center" }}>
-        <div style={{ fontSize: 34, fontWeight: 800, color, letterSpacing: 2, textShadow: `0 0 20px ${color}90`, fontFamily: "monospace" }}>{value.toFixed(1)}</div>
-        <div style={{ fontSize: 9, letterSpacing: 4, color: color + "80", textTransform: "uppercase" }}>Mbps</div>
+        <div style={{ fontSize: 34, fontWeight: 800, color, letterSpacing: 2, textShadow: `0 0 20px ${color}90`, fontFamily: "'Orbitron', monospace" }}>{value.toFixed(1)}</div>
+        <div style={{ fontSize: 9, letterSpacing: 4, color: color + "80", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>Mbps</div>
       </div>
-      <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, letterSpacing: 5, textTransform: "uppercase", color, textShadow: `0 0 10px ${color}60`, fontFamily: "monospace", display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, letterSpacing: 5, textTransform: "uppercase", color, textShadow: `0 0 10px ${color}60`, fontFamily: "'Orbitron', monospace", display: "flex", alignItems: "center", gap: 8 }}>
         {boost && <span style={{ display: "inline-block", animation: "spin-slow 1.2s linear infinite" }}>⚡</span>}
         {label}
       </div>
@@ -141,7 +142,7 @@ function StepList({ current }: { current: number }) {
             <div style={{ width: 20, height: 20, borderRadius: "50%", border: `1.5px solid ${done ? "#00e676" : isActive ? "#00e5ff" : "rgba(255,255,255,0.15)"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, fontFamily: "monospace", color: done ? "#00e676" : isActive ? "#00e5ff" : "rgba(255,255,255,0.3)", background: done ? "rgba(0,230,118,0.08)" : isActive ? "rgba(0,229,255,0.08)" : "transparent", boxShadow: isActive ? "0 0 10px #00e5ff40" : "none" }}>
               {done ? "✓" : i + 1}
             </div>
-            <span style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", fontFamily: "monospace", color: done ? "#00e67690" : isActive ? "#00e5ff" : "rgba(255,255,255,0.4)", textShadow: isActive ? "0 0 8px #00e5ff60" : "none" }}>{s.label}</span>
+            <span style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", fontFamily: "'Orbitron', monospace", color: done ? "#00e67690" : isActive ? "#00e5ff" : "rgba(255,255,255,0.4)", textShadow: isActive ? "0 0 8px #00e5ff60" : "none" }}>[{s.label}]</span>
             {isActive && <span style={{ marginLeft: "auto", fontSize: 9, color: "#00e5ff80", animation: "blink 0.8s infinite" }}>▮▮▮</span>}
           </div>
         );
@@ -157,10 +158,10 @@ function BStat({ label, value, unit, color, icon }: { label: string; value: stri
       <div style={{ position: "absolute", top: 0, left: 0, width: 8, height: 8, borderTop: `1px solid ${color}50`, borderLeft: `1px solid ${color}50` }} />
       <div style={{ position: "absolute", bottom: 0, right: 0, width: 8, height: 8, borderBottom: `1px solid ${color}50`, borderRight: `1px solid ${color}50` }} />
       <div style={{ fontSize: 18, marginBottom: 6 }}>{icon}</div>
-      <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", marginBottom: 4 }}>{label}</div>
+      <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", marginBottom: 4, fontFamily: "'Orbitron', monospace" }}>{label}</div>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 4 }}>
-        <span style={{ fontSize: 26, fontWeight: 800, color, fontFamily: "monospace", textShadow: `0 0 14px ${color}70` }}>{value}</span>
-        <span style={{ fontSize: 9, letterSpacing: 2, color: color + "70", textTransform: "uppercase" }}>{unit}</span>
+        <span style={{ fontSize: 26, fontWeight: 800, color, fontFamily: "'Orbitron', monospace", textShadow: `0 0 14px ${color}70` }}>{value}</span>
+        <span style={{ fontSize: 9, letterSpacing: 2, color: color + "70", textTransform: "uppercase", fontFamily: "'Share Tech Mono', monospace" }}>{unit}</span>
       </div>
     </div>
   );
@@ -247,42 +248,51 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
     : { text: "Standard mode — single stream", color: "rgba(255,255,255,0.35)" };
 
   return (
-    <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#06060f" }}>
+    <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
       <ParticleBG />
 
       {/* ─── Header ─── */}
-      <header style={{ position: "relative", zIndex: 20, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+      <header style={{ position: "relative", zIndex: 20, padding: "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(255,64,129,0.1)", background: "linear-gradient(180deg, rgba(14,6,18,0.6), transparent)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(255,64,129,0.3)", boxShadow: "0 0 18px rgba(255,64,129,0.2)", objectFit: "cover" }} />
+          <div style={{ position: "relative" }}>
+            <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(255,64,129,0.35)", boxShadow: "0 0 18px rgba(255,64,129,0.25)", objectFit: "cover", filter: "saturate(1.3) hue-rotate(-10deg)" }} />
+            <div style={{ position: "absolute", inset: -3, borderRadius: 12, border: "1px solid rgba(255,64,129,0.25)", animation: "pulse-glow 2.4s ease-in-out infinite", pointerEvents: "none" }} />
+          </div>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2 }}><span style={{ color: "#ff4081", textShadow: "0 0 12px #ff408180" }}>UNKNOWN</span> <span style={{ color: "#00e5ff", textShadow: "0 0 12px #00e5ff80" }}>NETWORK BOOSTER</span></div>
-            <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.2)", textTransform: "uppercase" }}>Parallel Stream Acceleration</div>
+            <div style={{ fontSize: 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: 3, animation: "flicker 7s infinite" }}>
+              <span style={{ color: "#ff4081", textShadow: "0 0 14px #ff408190" }}>UNKNOWN</span>
+              <span style={{ color: "rgba(255,255,255,0.25)", margin: "0 5px" }}>/</span>
+              <span style={{ color: "#00e5ff", textShadow: "0 0 14px #00e5ff90" }}>BOOSTER</span>
+              <span style={{ color: "#ff9100", marginLeft: 8, fontSize: 10, animation: "blink 1.4s infinite" }}>▲</span>
+            </div>
+            <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Parallel Stream Acceleration // MK.II</div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ background: "rgba(12,12,30,0.6)", borderRadius: 20, padding: "5px 12px", border: `1px solid ${boostActive ? "rgba(0,230,118,0.25)" : "rgba(255,255,255,0.08)"}`, fontSize: 9, letterSpacing: 2, color: statusChip.color, textTransform: "uppercase", fontFamily: "monospace" }}>{statusChip.text}</div>
-          <button onClick={onBack} style={{ padding: "8px 16px", borderRadius: 10, border: "1px solid rgba(0,229,255,0.25)", background: "rgba(0,229,255,0.06)", color: "#00e5ff", fontSize: 10, fontWeight: 700, fontFamily: "monospace", letterSpacing: 2, cursor: "pointer", textTransform: "uppercase", transition: "all 0.3s" }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.6)"; e.currentTarget.style.background = "rgba(0,229,255,0.15)"; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.25)"; e.currentTarget.style.background = "rgba(0,229,255,0.06)"; }}>
-            ← Speed Test
-          </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <HudChip color={boostActive ? "#00e676" : "rgba(255,255,255,0.4)"}>
+            {statusChip.text}
+          </HudChip>
+          <HudChip color="#ab47bc"><Clock /></HudChip>
+          <SciButton variant="cyan" size="sm" onClick={onBack}>← Speed Test</SciButton>
         </div>
       </header>
 
       {/* ─── Main ─── */}
       <main style={{ position: "relative", zIndex: 20, padding: "0 12px 40px", maxWidth: 900, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <div style={{ fontSize: 11, letterSpacing: 4, color: "#ff4081", textTransform: "uppercase", fontFamily: "monospace", textShadow: "0 0 12px #ff408180", marginBottom: 6 }}>⚡ Network Booster</div>
-          <div style={{ fontSize: 13, letterSpacing: 2, color: "rgba(255,255,255,0.4)", fontFamily: "monospace" }}>
-            {running ? "BOOSTING..." : phase === "done" ? "BOOST COMPLETE" : "Unlock more of your bandwidth while this site is running"}
+          <div style={{ fontSize: 11, letterSpacing: 4, color: "#ff4081", textTransform: "uppercase", fontFamily: "'Orbitron', monospace", textShadow: "0 0 12px #ff408180", marginBottom: 8 }}>
+            <GlitchText text="⚡ NETWORK BOOSTER" color="#ff4081" size={11} letterSpacing={4} />
+          </div>
+          <div style={{ fontSize: 13, letterSpacing: 3, color: "rgba(255,255,255,0.45)", fontFamily: "'Orbitron', monospace" }}>
+            {running ? <GlitchText text="BOOSTING..." color="#ff4081" size={13} letterSpacing={3} /> : phase === "done" ? <GlitchText text="BOOST COMPLETE" color="#00e676" size={13} letterSpacing={3} /> : "Unlock more of your bandwidth while this site is running"}
           </div>
           {netInfo && netInfo.isp !== "—" && phase === "idle" && (
-            <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.2)", marginTop: 6, fontFamily: "monospace" }}>CARRIER: {netInfo.isp.toUpperCase()} · {netInfo.city}, {netInfo.country}</div>
+            <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.25)", marginTop: 8, fontFamily: "'Share Tech Mono', monospace" }}>&gt; CARRIER DETECTED: {netInfo.isp.toUpperCase()} // {netInfo.city.toUpperCase()}, {netInfo.country.toUpperCase()}</div>
           )}
         </div>
 
         {/* ─── Main panel ─── */}
-        <div style={{ background: "rgba(12,12,30,0.7)", border: `1px solid ${phase === "done" ? "rgba(0,230,118,0.25)" : "rgba(255,64,129,0.15)"}`, borderRadius: 18, padding: "28px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, position: "relative", overflow: "hidden" }}>
+        <HudFrame label={phase === "done" ? "Sequence Complete" : phase === "boost" ? "Overdrive Engaged" : "Boost Sequence // Ready"} color={phase === "done" ? "#00e676" : phase === "boost" ? "#ff4081" : "#00e5ff"} style={{ background: "rgba(10,8,22,0.8)", border: `1px solid ${phase === "done" ? "rgba(0,230,118,0.2)" : "rgba(255,64,129,0.14)"}`, borderRadius: 18, padding: "30px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: phase === "boost" ? "radial-gradient(circle at 50% 40%, rgba(255,64,129,0.08), transparent 60%)" : phase === "after" ? "radial-gradient(circle at 50% 40%, rgba(0,230,118,0.08), transparent 60%)" : "radial-gradient(circle at 50% 40%, rgba(0,229,255,0.05), transparent 60%)" }} />
 
           {/* Center visual */}
@@ -298,8 +308,8 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
               <div style={{ display: "flex", gap: 24, marginTop: 4 }}>
                 {[["1", "Measure"], ["4×", "Parallel Streams"], ["⚡", "Session Active"]].map(([v, l]) => (
                   <div key={l} style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: "#ff4081", fontFamily: "monospace", textShadow: "0 0 12px #ff408160" }}>{v}</div>
-                    <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.25)", textTransform: "uppercase" }}>{l}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: "#ff4081", fontFamily: "'Orbitron', monospace", textShadow: "0 0 12px #ff408160" }}>{v}</div>
+                    <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.25)", textTransform: "uppercase", fontFamily: "'Share Tech Mono', monospace" }}>{l}</div>
                   </div>
                 ))}
               </div>
@@ -327,19 +337,21 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
 
           {phase === "boost" && (
             <>
-              <TurboRing />
-              <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 3, color: "#ff4081", fontFamily: "monospace", textShadow: "0 0 16px #ff408190", animation: "pulse-glow 1s ease-in-out infinite" }}>⚡ BOOSTING</div>
+              <div style={{ animation: "hue-shift 6s linear infinite" }}>
+                <TurboRing />
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 4, color: "#ff4081", fontFamily: "'Orbitron', monospace", textShadow: "0 0 16px #ff408190", animation: "pulse-glow 1s ease-in-out infinite" }}>⚡ BOOSTING</div>
               <StepList current={step} />
             </>
           )}
 
           {phase === "done" && (
             <>
-              <div style={{ fontSize: 34, filter: "drop-shadow(0 0 20px #00e67680)" }}>⚡</div>
-              <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: 3, color: "#00e676", fontFamily: "monospace", textShadow: "0 0 16px #00e67680" }}>BOOST COMPLETE</div>
+              <div style={{ fontSize: 34, filter: "drop-shadow(0 0 20px #00e67680)", animation: "pulse-glow 1.8s ease-in-out infinite" }}>⚡</div>
+              <GlitchText text="BOOST COMPLETE" color="#00e676" size={18} letterSpacing={3} />
               {gain >= 0 && after > 0 && (
-                <div style={{ fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.5)", fontFamily: "monospace" }}>
-                  SPEED INCREASED BY <span style={{ color: "#00e676", fontSize: 16, fontWeight: 800, textShadow: "0 0 12px #00e67680" }}>+{Math.max(0, gain).toFixed(0)}%</span> — BOOST ACTIVE FOR THIS SESSION
+                <div style={{ fontSize: 11, letterSpacing: 2, color: "rgba(255,255,255,0.5)", fontFamily: "'Share Tech Mono', monospace" }}>
+                  SPEED INCREASED BY <span style={{ color: "#00e676", fontSize: 16, fontWeight: 800, textShadow: "0 0 12px #00e67680", fontFamily: "'Orbitron', monospace" }}>+{Math.max(0, gain).toFixed(0)}%</span> — BOOST ACTIVE FOR THIS SESSION
                 </div>
               )}
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", width: "100%", maxWidth: 520 }}>
@@ -348,54 +360,34 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
                 <BStat label="Gain" value={gain > 0 ? `+${gain.toFixed(0)}%` : "—"} unit="faster" color="#ff4081" icon="📈" />
               </div>
               {boostActive && (
-                <div style={{ padding: "8px 14px", borderRadius: 10, background: "rgba(0,230,118,0.08)", border: "1px solid rgba(0,230,118,0.25)", fontSize: 9, letterSpacing: 2, color: "#00e676", fontFamily: "monospace", textTransform: "uppercase", textAlign: "center" }}>
-                  ✓ Boosted mode is live — speed tests on the main page now use 4 parallel streams
+                <div style={{ padding: "8px 14px", borderRadius: 10, background: "rgba(0,230,118,0.08)", border: "1px solid rgba(0,230,118,0.25)", fontSize: 9, letterSpacing: 2, color: "#00e676", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", textAlign: "center" }}>
+                  ✓ BOOSTED MODE LIVE — speed tests on the main page now use 4 parallel streams
                 </div>
               )}
               {lastBoost && phase === "done" && (
-                <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.2)", fontFamily: "monospace" }}>LAST BOOST · {lastBoost.time} · {lastBoost.before.toFixed(1)} → {lastBoost.after.toFixed(1)} Mbps</div>
+                <div style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.25)", fontFamily: "'Share Tech Mono', monospace" }}>LAST BOOST LOG · {lastBoost.time} · {lastBoost.before.toFixed(1)} → {lastBoost.after.toFixed(1)} Mbps</div>
               )}
             </>
           )}
 
           {error && (
-            <div style={{ fontSize: 10, letterSpacing: 1.5, color: "#ff5252", fontFamily: "monospace", textAlign: "center", maxWidth: 420, lineHeight: 1.7 }}>⚠ {error}</div>
+            <div style={{ fontSize: 10, letterSpacing: 1.5, color: "#ff5252", fontFamily: "'Share Tech Mono', monospace", textAlign: "center", maxWidth: 420, lineHeight: 1.7 }}>⚠ {error}</div>
           )}
 
           {/* ─── Buttons ─── */}
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 6 }}>
             {phase === "idle" ? (
-              <button onClick={runBoost}
-                style={{ position: "relative", padding: "15px 44px", borderRadius: 12, border: "1px solid rgba(255,64,129,0.4)", background: "linear-gradient(135deg, rgba(255,64,129,0.16), rgba(171,71,188,0.16), rgba(0,229,255,0.16))", color: "#fff", fontSize: 14, fontWeight: 800, fontFamily: "monospace", letterSpacing: 4, textTransform: "uppercase", cursor: "pointer", textShadow: "0 0 14px #ff408180", boxShadow: "0 0 30px rgba(255,64,129,0.15)", transition: "all 0.3s", overflow: "hidden" }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.boxShadow = "0 0 50px rgba(255,64,129,0.3)"; e.currentTarget.style.transform = "scale(1.02)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.4)"; e.currentTarget.style.boxShadow = "0 0 30px rgba(255,64,129,0.15)"; e.currentTarget.style.transform = "scale(1)"; }}>
-                ⚡ BOOST NOW
-              </button>
+              <SciButton variant="pink" size="lg" onClick={runBoost}>⚡ Engage Boost</SciButton>
             ) : running ? (
-              <button onClick={cancel}
-                style={{ padding: "12px 30px", borderRadius: 12, border: "1px solid rgba(255,82,82,0.3)", background: "rgba(255,82,82,0.08)", color: "#ff5252", fontSize: 12, fontWeight: 700, fontFamily: "monospace", letterSpacing: 3, cursor: "pointer", textTransform: "uppercase", transition: "all 0.3s" }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,82,82,0.6)"; e.currentTarget.style.background = "rgba(255,82,82,0.15)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,82,82,0.3)"; e.currentTarget.style.background = "rgba(255,82,82,0.08)"; }}>
-                ■ CANCEL
-              </button>
+              <SciButton variant="red" onClick={cancel}>■ Abort Sequence</SciButton>
             ) : (
               <>
-                <button onClick={runBoost}
-                  style={{ padding: "12px 30px", borderRadius: 12, border: "1px solid rgba(255,64,129,0.4)", background: "rgba(255,64,129,0.1)", color: "#ff4081", fontSize: 12, fontWeight: 800, fontFamily: "monospace", letterSpacing: 3, cursor: "pointer", textTransform: "uppercase", transition: "all 0.3s" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.background = "rgba(255,64,129,0.2)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.4)"; e.currentTarget.style.background = "rgba(255,64,129,0.1)"; }}>
-                  ↻ RUN AGAIN
-                </button>
-                <button onClick={onBack}
-                  style={{ padding: "12px 30px", borderRadius: 12, border: "1px solid rgba(0,229,255,0.3)", background: "rgba(0,229,255,0.08)", color: "#00e5ff", fontSize: 12, fontWeight: 700, fontFamily: "monospace", letterSpacing: 3, cursor: "pointer", textTransform: "uppercase", transition: "all 0.3s" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.6)"; e.currentTarget.style.background = "rgba(0,229,255,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.3)"; e.currentTarget.style.background = "rgba(0,229,255,0.08)"; }}>
-                  ← BACK TO SPEED TEST
-                </button>
+                <SciButton variant="pink" onClick={runBoost}>↻ Run Again</SciButton>
+                <SciButton variant="cyan" onClick={onBack}>← Back to Speed Test</SciButton>
               </>
             )}
           </div>
-        </div>
+        </HudFrame>
 
         {/* ─── How it works ─── */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 16 }}>
@@ -404,18 +396,19 @@ export default function BoostPage({ boostActive, onBoosted, onBack }: { boostAct
             ["2️⃣", "Open parallel streams", "It then opens 4 simultaneous download streams to the nearest edge node.", "#ff4081"],
             ["3️⃣", "Stay boosted", "While this site is running, all speed tests use the faster multi-stream connection.", "#00e676"],
           ].map(([ic, t, d, c]) => (
-            <div key={t as string} style={{ background: "rgba(12,12,30,0.6)", border: `1px solid ${(c as string)}18`, borderRadius: 12, padding: "14px 16px" }}>
-              <div style={{ fontSize: 16, marginBottom: 6 }}>{ic}</div>
-              <div style={{ fontSize: 10, letterSpacing: 2, color: c as string, textTransform: "uppercase", fontWeight: 700, marginBottom: 4, fontFamily: "monospace" }}>{t}</div>
-              <div style={{ fontSize: 9, lineHeight: 1.7, color: "rgba(255,255,255,0.35)" }}>{d}</div>
+            <div key={t as string} style={{ background: "rgba(10,10,24,0.65)", border: `1px solid ${(c as string)}18`, borderRadius: 12, padding: "14px 16px", position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", top: 0, left: 0, width: 8, height: 8, borderTop: `1px solid ${c as string}55`, borderLeft: `1px solid ${c as string}55` }} />
+              <div style={{ fontSize: 16, marginBottom: 6, filter: `drop-shadow(0 0 8px ${c as string}60)` }}>{ic}</div>
+              <div style={{ fontSize: 10, letterSpacing: 2, color: c as string, textTransform: "uppercase", fontWeight: 700, marginBottom: 4, fontFamily: "'Orbitron', monospace" }}>{t}</div>
+              <div style={{ fontSize: 9, lineHeight: 1.7, color: "rgba(255,255,255,0.35)", fontFamily: "'Rajdhani', sans-serif", letterSpacing: 0.4 }}>{d}</div>
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div style={{ marginTop: 16, background: "rgba(12,12,30,0.5)", border: "1px solid rgba(255,64,129,0.08)", borderRadius: 12, padding: "10px 14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.15)" }}>Booster works while this site is running. Real-world gains depend on your network provider and plan.</span>
-          <span style={{ fontSize: 8, letterSpacing: 2, fontFamily: "monospace", color: "#ff408125" }}>UNKNOWN NETWORK BOOSTER™ // Parallel Streams</span>
+        <div style={{ marginTop: 16, background: "rgba(8,8,20,0.6)", border: "1px solid rgba(255,64,129,0.08)", borderRadius: 12, padding: "10px 14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.2)", fontFamily: "'Share Tech Mono', monospace" }}>Booster works while this site is running. Real-world gains depend on your network provider and plan.</span>
+          <span style={{ fontSize: 8, letterSpacing: 2, fontFamily: "'Orbitron', monospace", color: "#ff408130" }}>UNKNOWN BOOSTER™ // MK.II // Parallel Streams</span>
         </div>
       </main>
     </div>

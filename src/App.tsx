@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ParticleBG from "./components/ParticleBG";
 import BoostPage from "./Boost";
+import { SciFiOverlay, DataTicker, HudFrame, GlitchText, SciButton, Clock, SectionTitle, SignalBars, HudChip } from "./components/HUD";
 import {
   fetchNetInfo,
   getDeviceNet,
@@ -68,10 +69,11 @@ function Gauge({ value, max, color, label, active }: { value: number; max: numbe
         <circle cx={cx} cy={cy} r={r + 14} fill="none" stroke={color + "12"} strokeWidth={0.5} strokeDasharray="4 8" style={{ animation: "spin-slow 25s linear infinite", transformOrigin: `${cx}px ${cy}px` }} />
       </svg>
       <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", textAlign: "center", paddingTop: 4 }}>
-        <div style={{ fontSize: 36, fontWeight: 800, color, letterSpacing: 2, textShadow: `0 0 20px ${color}90`, fontFamily: "monospace", transition: "all 0.15s" }}>{value.toFixed(1)}</div>
-        <div style={{ fontSize: 10, letterSpacing: 4, color: color + "80", textTransform: "uppercase" }}>Mbps</div>
+        <div style={{ fontSize: 36, fontWeight: 800, color, letterSpacing: 2, textShadow: `0 0 20px ${color}90`, fontFamily: "'Orbitron', monospace", transition: "all 0.15s" }}>{value.toFixed(1)}</div>
+        <div style={{ fontSize: 10, letterSpacing: 4, color: color + "80", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>Mbps</div>
+        {active && <div style={{ fontSize: 7, letterSpacing: 3, color: color + "50", fontFamily: "'Share Tech Mono', monospace", marginTop: 4, animation: "blink 1.2s infinite" }}>▮ REC {value.toFixed(1)} ▮</div>}
       </div>
-      <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color, textShadow: `0 0 10px ${color}60`, fontFamily: "monospace" }}>{label}</div>
+      <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, letterSpacing: 6, textTransform: "uppercase", color, textShadow: `0 0 10px ${color}60`, fontFamily: "'Orbitron', monospace" }}>{label}</div>
     </div>
   );
 }
@@ -130,10 +132,10 @@ function Stat({ label, value, unit, color, icon }: { label: string; value: strin
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ width: 36, height: 36, borderRadius: 8, background: color + "15", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, boxShadow: `0 0 12px ${color}20` }}>{icon}</div>
         <div>
-          <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", fontWeight: 600 }}>{label}</div>
+          <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", fontWeight: 600, fontFamily: "'Orbitron', monospace" }}>{label}</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginTop: 2 }}>
-            <span style={{ fontSize: 20, fontWeight: 800, color, textShadow: `0 0 12px ${color}70`, fontFamily: "monospace" }}>{value}</span>
-            <span style={{ fontSize: 9, letterSpacing: 2, color: color + "70", textTransform: "uppercase" }}>{unit}</span>
+            <span style={{ fontSize: 20, fontWeight: 800, color, textShadow: `0 0 12px ${color}70`, fontFamily: "'Orbitron', monospace" }}>{value}</span>
+            <span style={{ fontSize: 8, letterSpacing: 2, color: color + "70", textTransform: "uppercase", fontFamily: "'Share Tech Mono', monospace" }}>{unit}</span>
           </div>
         </div>
       </div>
@@ -157,17 +159,17 @@ function PhaseSteps({ phase }: { phase: Phase }) {
   const labels = ["Init", "Ping", "Download", "Upload", "Done"];
   const ci = steps.indexOf(phase);
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, marginBottom: 18, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, marginBottom: 18, flexWrap: "wrap", fontFamily: "'Orbitron', monospace" }}>
       {steps.map((s, i) => {
         const active = i <= ci;
         const current = i === ci && phase !== "idle" && phase !== "done";
         return (
           <div key={s} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <div style={{ width: 24, height: 24, borderRadius: "50%", border: `1.5px solid ${active ? "#00e5ff" : "rgba(255,255,255,0.1)"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, fontFamily: "monospace", color: active ? "#00e5ff" : "rgba(255,255,255,0.2)", background: active ? "rgba(0,229,255,0.08)" : "transparent", boxShadow: current ? "0 0 12px #00e5ff40" : "none", transition: "all 0.3s", animation: current ? "pulse-glow 1s ease-in-out infinite" : "none" }}>
+            <div style={{ width: 24, height: 24, borderRadius: "50%", border: `1.5px solid ${active ? "#00e5ff" : "rgba(255,255,255,0.12)"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, color: active ? "#00e5ff" : "rgba(255,255,255,0.25)", background: active ? "rgba(0,229,255,0.08)" : "rgba(255,255,255,0.02)", boxShadow: current ? "0 0 14px #00e5ff50" : active ? "0 0 8px #00e5ff20" : "none", transition: "all 0.3s", animation: current ? "pulse-glow 1s ease-in-out infinite" : "none", clipPath: "polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%)" }}>
               {i < ci ? "✓" : i + 1}
             </div>
-            <span style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: active ? "#00e5ff80" : "rgba(255,255,255,0.12)" }}>{labels[i]}</span>
-            {i < steps.length - 1 && <div style={{ width: 20, height: 1, background: i < ci ? "#00e5ff50" : "rgba(255,255,255,0.08)" }} />}
+            <span style={{ fontSize: 8, letterSpacing: 2, textTransform: "uppercase", color: active ? "#00e5ff90" : "rgba(255,255,255,0.15)" }}>[{labels[i]}]</span>
+            {i < steps.length - 1 && <div style={{ width: 22, height: 1, background: i < ci ? "linear-gradient(90deg, #00e5ff60, #ab47bc60)" : "rgba(255,255,255,0.08)", boxShadow: i < ci ? "0 0 6px #00e5ff40" : "none" }} />}
           </div>
         );
       })}
@@ -182,8 +184,8 @@ function QualityBadge({ dl }: { dl: number }) {
   const bars = dl > 100 ? 5 : dl > 50 ? 4 : dl > 20 ? 3 : dl > 5 ? 2 : 1;
   return (
     <div style={{ background: "rgba(12,12,30,0.7)", border: `1px solid ${c}22`, borderRadius: 14, padding: 16, textAlign: "center" }}>
-      <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 8 }}>Connection Quality</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: c, fontFamily: "monospace", textShadow: `0 0 18px ${c}70` }}>{grade}</div>
+      <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", marginBottom: 8, fontFamily: "'Orbitron', monospace" }}>Connection Quality</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: c, fontFamily: "'Orbitron', monospace", textShadow: `0 0 18px ${c}70`, letterSpacing: 2 }}>{grade}</div>
       <div style={{ display: "flex", justifyContent: "center", gap: 4, marginTop: 8 }}>
         {[1, 2, 3, 4, 5].map(i => (<div key={i} style={{ width: 22, height: 5, borderRadius: 3, background: i <= bars ? c : "rgba(255,255,255,0.08)", boxShadow: i <= bars ? `0 0 8px ${c}50` : "none" }} />))}
       </div>
@@ -198,7 +200,7 @@ function History({ data, onClear }: { data: Result[]; onClear: () => void }) {
   return (
     <div style={{ background: "rgba(12,12,30,0.7)", border: "1px solid rgba(171,71,188,0.15)", borderRadius: 14, padding: 18, marginTop: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        <span style={{ fontSize: 10, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase" }}>📊 Test History ({data.length} saved)</span>
+        <span style={{ fontSize: 10, letterSpacing: 3, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>📊 Test History ({data.length} saved)</span>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)" }}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "#00e5ff", marginRight: 4 }} />Download</span>
           <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)" }}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "#ff4081", marginRight: 4 }} />Upload</span>
@@ -259,8 +261,8 @@ function PingRadar({ currentPing, pings }: { currentPing: number; pings: number[
           <div style={{ position: "absolute", top: "50%", left: "50%", width: "50%", height: 2, background: "linear-gradient(90deg, #00e5ff, transparent)", transformOrigin: "left center" }} />
         </div>
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontSize: 40, fontWeight: 800, color: "#00e5ff", fontFamily: "monospace", textShadow: "0 0 20px #00e5ff90" }}>{currentPing.toFixed(0)}</div>
-          <div style={{ fontSize: 10, letterSpacing: 5, color: "#00e5ff70" }}>MS</div>
+          <div style={{ fontSize: 40, fontWeight: 800, color: "#00e5ff", fontFamily: "'Orbitron', monospace", textShadow: "0 0 20px #00e5ff90" }}>{currentPing.toFixed(0)}</div>
+          <div style={{ fontSize: 10, letterSpacing: 5, color: "#00e5ff70", fontFamily: "'Orbitron', monospace" }}>MS</div>
         </div>
       </div>
       {/* Mini ping dots */}
@@ -292,7 +294,7 @@ function InitLoader({ label }: { label: string }) {
           </div>
         </div>
       </div>
-      <div style={{ marginTop: 16, fontSize: 10, letterSpacing: 3, color: "#00e5ff60", textTransform: "uppercase", fontFamily: "monospace", animation: "pulse-glow 2s ease-in-out infinite", textAlign: "center", maxWidth: 260 }}>{label}</div>
+      <div style={{ marginTop: 16, fontSize: 10, letterSpacing: 3, color: "#00e5ff60", textTransform: "uppercase", fontFamily: "'Orbitron', monospace", animation: "pulse-glow 2s ease-in-out infinite", textAlign: "center", maxWidth: 260 }}>{label}</div>
     </div>
   );
 }
@@ -447,10 +449,15 @@ export default function App() {
   }, [isActive]);
 
   const progressText = phase === "download" ? `Downloading... ${Math.round(dlProgress * 100)}%` : phase === "upload" ? `Uploading... ${Math.round(ulProgress * 100)}%` : phase === "ping" ? `Pinging... ${pingList.length}/10` : phase === "init" ? "Detecting Network..." : phase === "done" ? "✦ Test Complete" : "⟐ Ready to Test";
+  const hexId = netInfo?.ip && netInfo.ip !== "—"
+    ? netInfo.ip.split(".").map(s => (+s % 256).toString(16).padStart(2, "0")).join("").slice(0, 8)
+    : "00000000";
 
   return (
-    <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#06060f" }}>
+    <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", background: "#04040a" }}>
       <ParticleBG />
+      <SciFiOverlay />
+      <DataTicker />
       {page === "boost" ? (
         <BoostPage
           boostActive={boostActive}
@@ -459,35 +466,42 @@ export default function App() {
         />
       ) : (
       <>
-      {isActive && <div style={{ position: "fixed", left: 0, right: 0, top: scanY, height: 2, zIndex: 10, background: "linear-gradient(90deg, transparent, rgba(0,229,255,0.25), transparent)", pointerEvents: "none" }} />}
+      {isActive && <div style={{ position: "fixed", left: 0, right: 0, top: scanY, height: 2, zIndex: 10, background: "linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent)", pointerEvents: "none", boxShadow: "0 0 12px rgba(0,229,255,0.4)" }} />}
 
       {/* ─── Header ─── */}
-      <header style={{ position: "relative", zIndex: 20, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+      <header style={{ position: "relative", zIndex: 20, padding: "12px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderBottom: "1px solid rgba(0,229,255,0.08)", background: "linear-gradient(180deg, rgba(10,10,25,0.6), transparent)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(0,229,255,0.25)", boxShadow: "0 0 18px rgba(0,229,255,0.15)", objectFit: "cover" }} />
+          <div style={{ position: "relative" }}>
+            <img src="/Logo.png" alt="Logo" style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(0,229,255,0.3)", boxShadow: "0 0 18px rgba(0,229,255,0.2)", objectFit: "cover", filter: "saturate(1.2)" }} />
+            <div style={{ position: "absolute", inset: -3, borderRadius: 12, border: "1px solid rgba(0,229,255,0.2)", animation: "pulse-glow 2.4s ease-in-out infinite", pointerEvents: "none" }} />
+          </div>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2 }}><span style={{ color: "#00e5ff", textShadow: "0 0 12px #00e5ff80" }}>UNKNOWN</span> <span style={{ color: "#ff4081", textShadow: "0 0 12px #ff408180" }}>SPEED TEST</span></div>
-            <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.2)", textTransform: "uppercase" }}>Real-Time Network Analysis</div>
+            <div style={{ fontSize: 15, fontWeight: 800, fontFamily: "'Orbitron', monospace", letterSpacing: 3, animation: "flicker 6s infinite" }}>
+              <span style={{ color: "#00e5ff", textShadow: "0 0 14px #00e5ff90" }}>UNKNOWN</span>
+              <span style={{ color: "rgba(255,255,255,0.25)", margin: "0 5px" }}>/</span>
+              <span style={{ color: "#ff4081", textShadow: "0 0 14px #ff408190" }}>SPEED TEST</span>
+              <span style={{ color: "#00e676", marginLeft: 8, fontSize: 10, animation: "blink 1.6s infinite" }}>●</span>
+            </div>
+            <div style={{ fontSize: 8, letterSpacing: 4, color: "rgba(255,255,255,0.3)", fontFamily: "'Share Tech Mono', monospace", textTransform: "uppercase", marginTop: 2 }}>Real-Time Network Analysis // SYS.LINK v2.0</div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           {boostActive && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(0,230,118,0.08)", borderRadius: 20, padding: "5px 12px", border: "1px solid rgba(0,230,118,0.25)" }}>
-              <span style={{ fontSize: 10, animation: "pulse-glow 1.5s ease-in-out infinite" }}>⚡</span>
-              <span style={{ fontSize: 9, letterSpacing: 2, color: "#00e676", textTransform: "uppercase", fontWeight: 700, fontFamily: "monospace" }}>BOOSTED</span>
-            </div>
+            <HudChip color="#00e676">
+              <span style={{ fontSize: 11, animation: "pulse-glow 1.5s ease-in-out infinite" }}>⚡</span> BOOSTED
+            </HudChip>
           )}
-          <button onClick={() => { window.location.hash = "#/boost"; }}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 20, border: boostActive ? "1px solid rgba(255,64,129,0.5)" : "1px solid rgba(255,64,129,0.3)", background: "linear-gradient(135deg, rgba(255,64,129,0.12), rgba(171,71,188,0.12))", color: "#ff4081", fontSize: 10, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2, cursor: "pointer", textTransform: "uppercase", textShadow: "0 0 10px #ff408160", boxShadow: "0 0 18px rgba(255,64,129,0.1)", transition: "all 0.3s" }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.boxShadow = "0 0 30px rgba(255,64,129,0.25)"; e.currentTarget.style.transform = "scale(1.03)"; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = boostActive ? "rgba(255,64,129,0.5)" : "rgba(255,64,129,0.3)"; e.currentTarget.style.boxShadow = "0 0 18px rgba(255,64,129,0.1)"; e.currentTarget.style.transform = "scale(1)"; }}>
-            <span style={{ fontSize: 12, animation: boostActive ? "pulse-glow 1.2s ease-in-out infinite" : "none" }}>⚡</span> BOOST
-          </button>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(12,12,30,0.6)", borderRadius: 20, padding: "5px 12px", border: "1px solid rgba(0,229,255,0.1)" }}>
-            <div style={{ width: 7, height: 7, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />
-            <span style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.35)", textTransform: "uppercase" }}>{deviceNet.online ? "Online" : "Offline"}</span>
-            {deviceNet.effectiveType !== "unknown" && <span style={{ fontSize: 9, letterSpacing: 1, color: "#00e5ff80", fontFamily: "monospace", marginLeft: 4 }}>{deviceNet.effectiveType.toUpperCase()}</span>}
-          </div>
+          <SciButton variant="pink" size="sm" onClick={() => { window.location.hash = "#/boost"; }}>
+            <span style={{ fontSize: 12, animation: boostActive ? "pulse-glow 1.2s ease-in-out infinite" : "none" }}>⚡</span>&nbsp; Boost
+          </SciButton>
+          <HudChip color={deviceNet.online ? "#00e676" : "#ff5252"}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />
+            {deviceNet.online ? "Online" : "Offline"}
+            <SignalBars level={deviceNet.online ? 4 : 0} color={deviceNet.online ? "#00e676" : "#ff5252"} />
+          </HudChip>
+          <HudChip color="#ab47bc">
+            <Clock />
+          </HudChip>
         </div>
       </header>
 
@@ -497,10 +511,21 @@ export default function App() {
 
         {/* Status */}
         <div style={{ textAlign: "center", marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontFamily: "monospace", letterSpacing: 3, color: "rgba(255,255,255,0.45)", textShadow: isActive ? "0 0 8px #00e5ff40" : "none" }}>{progressText}</div>
+          <div style={{ fontSize: 12, fontFamily: "'Orbitron', monospace", letterSpacing: 4, color: "rgba(255,255,255,0.55)", textShadow: isActive ? "0 0 10px rgba(0,229,255,0.5)" : "none" }}>
+            {isActive ? <GlitchText text={progressText} color="#00e5ff" size={12} letterSpacing={4} /> : progressText}
+            <span style={{ color: "#00e5ff", animation: "blink 1s infinite", marginLeft: 3 }}>▌</span>
+          </div>
+          {isActive && (
+            <div style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.22)", fontFamily: "'Share Tech Mono', monospace", marginTop: 5, textTransform: "uppercase" }}>
+              &gt; SYS:// {progressText.toLowerCase()} <span style={{ color: "#00e676" }}>● UPLINK OK</span>
+            </div>
+          )}
           {(phase === "download" || phase === "upload") && (
-            <div style={{ width: 200, height: 3, margin: "8px auto 0", borderRadius: 2, background: "rgba(255,255,255,0.05)", overflow: "hidden" }}>
-              <div style={{ height: "100%", borderRadius: 2, width: `${(phase === "download" ? dlProgress : ulProgress) * 100}%`, background: phase === "upload" ? "linear-gradient(90deg, #ff4081, #ab47bc)" : "linear-gradient(90deg, #00e5ff, #ab47bc)", boxShadow: "0 0 8px #00e5ff60", transition: "width 0.3s" }} />
+            <div style={{ width: 240, height: 4, margin: "10px auto 0", borderRadius: 2, background: "rgba(255,255,255,0.06)", overflow: "hidden", position: "relative", border: "1px solid rgba(0,229,255,0.08)" }}>
+              <div style={{ height: "100%", borderRadius: 2, width: `${(phase === "download" ? dlProgress : ulProgress) * 100}%`, background: phase === "upload" ? "linear-gradient(90deg, #ff4081, #ab47bc)" : "linear-gradient(90deg, #00e5ff, #ab47bc)", boxShadow: "0 0 10px #00e5ff70", transition: "width 0.3s", position: "relative", overflow: "hidden" }}>
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)", animation: "ticker 1.2s linear infinite" }} />
+              </div>
+              <span style={{ position: "absolute", right: 4, top: -2, fontSize: 7, fontFamily: "'Share Tech Mono', monospace", color: "rgba(255,255,255,0.4)" }}>{Math.round((phase === "download" ? dlProgress : ulProgress) * 100)}%</span>
             </div>
           )}
         </div>
@@ -509,39 +534,35 @@ export default function App() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
 
           {/* LEFT: Real network info */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {/* Connection info panel */}
-            <div style={{ background: "rgba(12,12,30,0.7)", border: "1px solid rgba(0,229,255,0.12)", borderRadius: 14, padding: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <span style={{ fontSize: 16 }}>🌐</span>
-                <span style={{ fontSize: 10, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", fontWeight: 600 }}>Your Connection</span>
-                {loadingInfo && <span style={{ fontSize: 9, color: "#00e5ff60", animation: "blink 1s infinite" }}>detecting...</span>}
-              </div>
+            <HudFrame label="Network Identity" color="#00e5ff" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 14, padding: "18px 16px 14px" }}>
+                  <SectionTitle icon="🌐" color="#00e5ff" right={loadingInfo ? <span style={{ fontSize: 8, color: "#00e5ff80", fontFamily: "'Share Tech Mono', monospace", animation: "blink 1s infinite" }}>SCANNING...</span> : <span style={{ fontSize: 8, color: "rgba(255,255,255,0.2)", fontFamily: "'Share Tech Mono', monospace" }}>ID:0x{hexId}</span>}>
+                Your Connection
+              </SectionTitle>
               <InfoRow label="IP ADDRESS" value={netInfo?.ip || "detecting..."} color="#00e5ff" />
               <InfoRow label="ISP" value={netInfo?.isp || "detecting..."} color="#ff4081" />
               <InfoRow label="LOCATION" value={netInfo ? `${netInfo.city}, ${netInfo.country}` : "detecting..."} color="#00e676" />
               <InfoRow label="REGION" value={netInfo?.region || "detecting..."} color="#ab47bc" />
               <InfoRow label="TIMEZONE" value={netInfo?.timezone || "detecting..."} color="#00e5ff" />
               <InfoRow label="ORG" value={netInfo?.org || "detecting..."} color="#ff9100" />
-            </div>
+            </HudFrame>
 
             {/* Device network panel */}
-            <div style={{ background: "rgba(12,12,30,0.7)", border: "1px solid rgba(0,229,255,0.12)", borderRadius: 14, padding: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                <span style={{ fontSize: 16 }}>📡</span>
-                <span style={{ fontSize: 10, letterSpacing: 3, color: "rgba(255,255,255,0.35)", textTransform: "uppercase", fontWeight: 600 }}>Device Network</span>
-                <div style={{ width: 6, height: 6, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", marginLeft: "auto", animation: "pulse-glow 2s ease-in-out infinite" }} />
-              </div>
+            <HudFrame label="Device Interface" color="#ab47bc" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(171,71,188,0.12)", borderRadius: 14, padding: "18px 16px 14px" }}>
+              <SectionTitle icon="📡" color="#ab47bc" right={<div style={{ width: 6, height: 6, borderRadius: "50%", background: deviceNet.online ? "#00e676" : "#ff5252", boxShadow: `0 0 8px ${deviceNet.online ? "#00e676" : "#ff5252"}`, animation: "pulse-glow 2s ease-in-out infinite" }} />}>
+                Device Network
+              </SectionTitle>
               <InfoRow label="STATUS" value={deviceNet.online ? "ONLINE ✓" : "OFFLINE ✗"} color={deviceNet.online ? "#00e676" : "#ff5252"} />
               <InfoRow label="TYPE" value={deviceNet.type !== "unknown" ? deviceNet.type.toUpperCase() : "N/A"} color="#00e5ff" />
               <InfoRow label="EFFECTIVE TYPE" value={deviceNet.effectiveType !== "unknown" ? deviceNet.effectiveType.toUpperCase() : "N/A"} color="#ab47bc" />
               <InfoRow label="EST. DOWNLINK" value={deviceNet.downlink >= 0 ? `${deviceNet.downlink} Mbps` : "N/A"} color="#00e5ff" />
               <InfoRow label="EST. RTT" value={deviceNet.rtt >= 0 ? `${deviceNet.rtt} ms` : "N/A"} color="#ff4081" />
               <InfoRow label="DATA SAVER" value={deviceNet.saveData ? "ON" : "OFF"} color={deviceNet.saveData ? "#ff9100" : "#00e676"} />
-              <div style={{ marginTop: 8, padding: "6px 8px", background: "rgba(0,229,255,0.04)", borderRadius: 6, fontSize: 8, color: "rgba(255,255,255,0.25)", lineHeight: 1.5 }}>
+              <div style={{ marginTop: 8, padding: "6px 8px", background: "rgba(171,71,188,0.05)", borderRadius: 6, fontSize: 8, color: "rgba(255,255,255,0.25)", lineHeight: 1.5, fontFamily: "'Share Tech Mono', monospace" }}>
                 ℹ️ Device network details use the Navigator API. Some values may show N/A on Firefox/Safari.
               </div>
-            </div>
+            </HudFrame>
           </div>
 
           {/* CENTER: Gauge + Wave + Button */}
@@ -551,47 +572,47 @@ export default function App() {
             ) : phase === "ping" ? (
               <PingRadar currentPing={pingVal} pings={pingList} />
             ) : (
-              <Gauge
-                value={phase === "download" || phase === "upload" ? curSpeed : 0}
-                max={phase === "upload" ? Math.max(100, ul * 2 || 100) : Math.max(100, dl * 2 || 500)}
-                color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"}
-                label={phase === "download" ? "DOWNLOAD" : phase === "upload" ? "UPLOAD" : phase === "done" ? "COMPLETE" : "READY"}
-                active={isActive}
-              />
+              <HudFrame label={phase === "upload" ? "Uplink // Upload" : phase === "done" ? "Mission Complete" : "Downlink // Download"} color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"} style={{ padding: "16px 18px 10px", borderRadius: 16, background: "rgba(8,8,20,0.7)", border: "1px solid rgba(0,229,255,0.08)" }}>
+                <Gauge
+                  value={phase === "download" || phase === "upload" ? curSpeed : 0}
+                  max={phase === "upload" ? Math.max(100, ul * 2 || 100) : Math.max(100, dl * 2 || 500)}
+                  color={phase === "upload" ? "#ff4081" : phase === "done" ? "#00e676" : "#00e5ff"}
+                  label={phase === "download" ? "DOWNLOAD" : phase === "upload" ? "UPLOAD" : phase === "done" ? "COMPLETE" : "READY"}
+                  active={isActive}
+                />
+                <div style={{ display: "flex", gap: 16, justifyContent: "center", fontFamily: "'Share Tech Mono', monospace", fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.3)", marginTop: 2 }}>
+                  <span>PEAK <span style={{ color: "#00e5ff" }}>{dl > 0 ? dl.toFixed(1) : "0.0"}</span></span>
+                  <span>LIVE <span style={{ color: "#ab47bc" }}>{curSpeed.toFixed(1)}</span></span>
+                  <span>LINK <span style={{ color: phase === "done" ? "#00e676" : "#00e5ff" }}>{phase === "done" ? "LOCKED" : "SYNC"}</span></span>
+                </div>
+              </HudFrame>
             )}
 
             {/* Wave */}
-            <div style={{ width: "100%", background: "rgba(12,12,30,0.7)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 12, padding: "10px 12px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                <div style={{ width: 6, height: 6, borderRadius: "50%", background: isActive ? "#00e5ff" : "#555", animation: isActive ? "pulse-glow 1s ease-in-out infinite" : "none" }} />
-                <span style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.25)", textTransform: "uppercase" }}>Live Throughput</span>
+            <HudFrame label="Live Throughput" color={phase === "upload" ? "#ff4081" : "#00e5ff"} style={{ width: "100%", background: "rgba(10,10,24,0.7)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "12px 12px 8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                <div style={{ width: 6, height: 6, borderRadius: "50%", background: isActive ? "#00e5ff" : "#444", animation: isActive ? "pulse-glow 1s ease-in-out infinite" : "none", boxShadow: isActive ? "0 0 8px #00e5ff" : "none" }} />
+                <span style={{ fontSize: 8, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>FREQ {isActive ? (phase === "upload" ? "UP" : "DL") : "IDLE"}</span>
               </div>
               <Wave active={phase === "download" || phase === "upload"} speed={curSpeed} color={phase === "upload" ? "#ff4081" : "#00e5ff"} />
-            </div>
+            </HudFrame>
 
             {/* Server info */}
-            <div style={{ width: "100%", background: "rgba(12,12,30,0.5)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 10, padding: "8px 12px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 12 }}>🏢</span>
-              <span style={{ fontSize: 9, letterSpacing: 2, color: "rgba(255,255,255,0.25)", textTransform: "uppercase" }}>Test Server:</span>
-              <span style={{ fontSize: 10, fontFamily: "monospace", color: "#00e5ff90" }}>Cloudflare Edge (Nearest Node)</span>
+            <div style={{ width: "100%", background: "rgba(8,8,20,0.6)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 10, padding: "8px 12px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 12, filter: "drop-shadow(0 0 6px rgba(0,229,255,0.5))" }}>🏢</span>
+              <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", fontFamily: "'Orbitron', monospace" }}>Test Server:</span>
+              <span style={{ fontSize: 10, fontFamily: "'Share Tech Mono', monospace", color: "#00e5ff90", letterSpacing: 1 }}>Cloudflare Edge (Nearest Node)</span>
+              <span style={{ marginLeft: "auto", fontSize: 8, color: "#00e67670", fontFamily: "'Share Tech Mono', monospace", animation: "blink 1.8s infinite" }}>● HANDSHAKE OK</span>
             </div>
 
             {/* Button */}
             <div style={{ marginTop: 2 }}>
               {phase === "idle" || phase === "done" ? (
-                <button onClick={() => { if (phase === "done") { setPhase("idle"); setCurSpeed(0); } setTimeout(startTest, 50); }}
-                  style={{ position: "relative", padding: "14px 40px", borderRadius: 12, border: "1px solid rgba(0,229,255,0.3)", background: "linear-gradient(135deg, rgba(0,229,255,0.12), rgba(171,71,188,0.12), rgba(255,64,129,0.12))", color: "#00e5ff", fontSize: 14, fontWeight: 700, fontFamily: "monospace", letterSpacing: 4, textTransform: "uppercase", cursor: "pointer", textShadow: "0 0 12px #00e5ff80", boxShadow: "0 0 25px rgba(0,229,255,0.1)", transition: "all 0.3s", overflow: "hidden" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.6)"; e.currentTarget.style.boxShadow = "0 0 40px rgba(0,229,255,0.25)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(0,229,255,0.3)"; e.currentTarget.style.boxShadow = "0 0 25px rgba(0,229,255,0.1)"; }}>
-                  {phase === "done" ? "⟳ TEST AGAIN" : "▶ START TEST"}
-                </button>
+                <SciButton variant={phase === "done" ? "green" : "cyan"} size="lg" onClick={() => { if (phase === "done") { setPhase("idle"); setCurSpeed(0); } setTimeout(startTest, 50); }}>
+                  {phase === "done" ? "⟳ TEST AGAIN" : "▶ Initiate Test"}
+                </SciButton>
               ) : (
-                <button onClick={cancel}
-                  style={{ padding: "12px 30px", borderRadius: 12, border: "1px solid rgba(255,82,82,0.3)", background: "rgba(255,82,82,0.08)", color: "#ff5252", fontSize: 12, fontWeight: 700, fontFamily: "monospace", letterSpacing: 3, cursor: "pointer", textTransform: "uppercase", transition: "all 0.3s" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,82,82,0.6)"; e.currentTarget.style.background = "rgba(255,82,82,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,82,82,0.3)"; e.currentTarget.style.background = "rgba(255,82,82,0.08)"; }}>
-                  ■ CANCEL
-                </button>
+                <SciButton variant="red" onClick={cancel}>■ Abort Test</SciButton>
               )}
             </div>
           </div>
@@ -605,8 +626,7 @@ export default function App() {
             {phase === "done" && <QualityBadge dl={dl} />}
 
             {/* Realtime device info card */}
-            <div style={{ background: "rgba(12,12,30,0.7)", border: "1px solid rgba(0,229,255,0.12)", borderRadius: 12, padding: "10px 12px" }}>
-              <div style={{ fontSize: 9, letterSpacing: 3, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginBottom: 8 }}>📶 Live Network Status</div>
+            <HudFrame label="Live Telemetry" color="#00e5ff" style={{ background: "rgba(10,10,24,0.75)", border: "1px solid rgba(0,229,255,0.1)", borderRadius: 12, padding: "16px 12px 12px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 <MiniTag label="Online" value={deviceNet.online ? "Yes" : "No"} color={deviceNet.online ? "#00e676" : "#ff5252"} />
                 <MiniTag label="Type" value={deviceNet.type !== "unknown" ? deviceNet.type : "—"} color="#00e5ff" />
@@ -614,18 +634,18 @@ export default function App() {
                 {deviceNet.downlink >= 0 && <MiniTag label="DL" value={`${deviceNet.downlink}M`} color="#00e5ff" />}
                 {deviceNet.rtt >= 0 && <MiniTag label="RTT" value={`${deviceNet.rtt}ms`} color="#ff4081" />}
               </div>
-            </div>
+            </HudFrame>
           </div>
         </div>
 
         {/* ─── Network Booster promo ─── */}
-        <div style={{ marginTop: 18, background: "linear-gradient(135deg, rgba(255,64,129,0.08), rgba(171,71,188,0.08), rgba(0,229,255,0.06))", border: boostActive ? "1px solid rgba(0,230,118,0.3)" : "1px solid rgba(255,64,129,0.2)", borderRadius: 14, padding: "16px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 15% 50%, rgba(255,64,129,0.1), transparent 50%)" }} />
+        <HudFrame label={boostActive ? "Booster Status // Active" : "Booster // Ready"} color={boostActive ? "#00e676" : "#ff4081"} style={{ marginTop: 18, background: "linear-gradient(135deg, rgba(255,64,129,0.08), rgba(171,71,188,0.08), rgba(0,229,255,0.06))", border: boostActive ? "1px solid rgba(0,230,118,0.25)" : "1px solid rgba(255,64,129,0.18)", borderRadius: 14, padding: "18px 18px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 15% 50%, rgba(255,64,129,0.12), transparent 55%)" }} />
           <div style={{ display: "flex", alignItems: "center", gap: 14, position: "relative" }}>
-            <div style={{ width: 46, height: 46, borderRadius: 12, background: "rgba(255,64,129,0.12)", border: "1px solid rgba(255,64,129,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, boxShadow: "0 0 18px rgba(255,64,129,0.2)", animation: "pulse-glow 2s ease-in-out infinite" }}>🚀</div>
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(255,64,129,0.12)", border: "1px solid rgba(255,64,129,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, boxShadow: "0 0 20px rgba(255,64,129,0.25)", animation: "pulse-glow 2s ease-in-out infinite" }}>🚀</div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 2, color: "#ff4081", fontFamily: "monospace", textTransform: "uppercase", textShadow: "0 0 10px #ff408160" }}>⚡ Network Booster</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", marginTop: 3, maxWidth: 460, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 3, color: "#ff4081", fontFamily: "'Orbitron', monospace", textTransform: "uppercase", textShadow: "0 0 12px #ff408170" }}>⚡ Network Booster</div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", marginTop: 4, maxWidth: 460, lineHeight: 1.6, fontFamily: "'Rajdhani', sans-serif", letterSpacing: 0.5 }}>
                 {boostActive
                   ? "Boosted mode is LIVE — your speed tests now use 4 parallel streams for faster downloads while this site is running."
                   : "Unlock more of your bandwidth with parallel download streams. Boost stays active while this site is running."}
@@ -634,34 +654,31 @@ export default function App() {
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
             {boostActive && (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 12px", borderRadius: 20, background: "rgba(0,230,118,0.1)", border: "1px solid rgba(0,230,118,0.3)" }}>
+              <HudChip color="#00e676">
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#00e676", boxShadow: "0 0 8px #00e676", animation: "pulse-glow 1.5s ease-in-out infinite" }} />
-                <span style={{ fontSize: 9, letterSpacing: 2, color: "#00e676", fontFamily: "monospace", textTransform: "uppercase" }}>Active</span>
-              </div>
+                Active
+              </HudChip>
             )}
-            <button onClick={() => { window.location.hash = "#/boost"; }}
-              style={{ padding: "11px 24px", borderRadius: 10, border: "1px solid rgba(255,64,129,0.4)", background: "linear-gradient(135deg, rgba(255,64,129,0.15), rgba(171,71,188,0.15))", color: "#fff", fontSize: 11, fontWeight: 800, fontFamily: "monospace", letterSpacing: 2, cursor: "pointer", textTransform: "uppercase", textShadow: "0 0 10px #ff408170", boxShadow: "0 0 20px rgba(255,64,129,0.15)", transition: "all 0.3s" }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.8)"; e.currentTarget.style.boxShadow = "0 0 35px rgba(255,64,129,0.3)"; e.currentTarget.style.transform = "scale(1.03)"; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,64,129,0.4)"; e.currentTarget.style.boxShadow = "0 0 20px rgba(255,64,129,0.15)"; e.currentTarget.style.transform = "scale(1)"; }}>
-              {boostActive ? "⚡ MANAGE BOOST" : "⚡ BOOST NOW"}
-            </button>
+            <SciButton variant={boostActive ? "green" : "pink"} onClick={() => { window.location.hash = "#/boost"; }}>
+              {boostActive ? "⚡ Manage Boost" : "⚡ Boost Now"}
+            </SciButton>
           </div>
-        </div>
+        </HudFrame>
 
         {/* History */}
         <History data={history} onClear={() => setHistory([])} />
 
         {/* Footer */}
-        <div style={{ marginTop: 18, background: "rgba(12,12,30,0.5)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "10px 14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ marginTop: 18, background: "rgba(8,8,20,0.6)", border: "1px solid rgba(0,229,255,0.08)", borderRadius: 12, padding: "10px 14px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: "'Share Tech Mono', monospace" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#00e676", boxShadow: "0 0 6px #00e676" }} />
-              <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.18)", textTransform: "uppercase" }}>Real Measurements</span>
+              <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#00e676", boxShadow: "0 0 6px #00e676", animation: "blink 2s infinite" }} />
+              <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.25)", textTransform: "uppercase" }}>Real Measurements</span>
             </div>
             <div style={{ width: 1, height: 10, background: "rgba(255,255,255,0.06)" }} />
-            <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.15)" }}>Cloudflare Edge Network</span>
+            <span style={{ fontSize: 8, letterSpacing: 2, color: "rgba(255,255,255,0.2)" }}>Cloudflare Edge Network</span>
           </div>
-          <span style={{ fontSize: 8, letterSpacing: 2, fontFamily: "monospace", color: "#00e5ff25" }}>UNKNOWN SPEED TEST™ // Real-Time Analysis</span>
+          <span style={{ fontSize: 8, letterSpacing: 2, fontFamily: "'Orbitron', monospace", color: "#00e5ff30" }}>UNKNOWN SPEED TEST™ // SYS.LINK v2.0</span>
         </div>
       </main>
       </>
@@ -674,8 +691,8 @@ export default function App() {
 function MiniTag({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 4, background: color + "10", border: `1px solid ${color}20`, borderRadius: 6, padding: "3px 8px" }}>
-      <span style={{ fontSize: 8, color: "rgba(255,255,255,0.3)" }}>{label}</span>
-      <span style={{ fontSize: 9, fontWeight: 700, fontFamily: "monospace", color }}>{value}</span>
+      <span style={{ fontSize: 7, color: "rgba(255,255,255,0.35)", fontFamily: "'Share Tech Mono', monospace", letterSpacing: 1 }}>{label}</span>
+      <span style={{ fontSize: 9, fontWeight: 700, fontFamily: "'Orbitron', monospace", color }}>{value}</span>
     </div>
   );
 }
